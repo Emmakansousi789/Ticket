@@ -1,0 +1,1819 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Ticket — Athlete Tracking</title>
+<style>
+  :root {
+    --bg: #FAFAF8; --bg-deep: #F5F5F3; --panel: #FFFFFF; --panel-2: #F0EFEC;
+    --panel-glass: rgba(255,255,255,.95); --line: #E5E4E0; --border: #D1D0CC;
+    --text: #1A1916; --muted: #A8A7A0;
+    --accent: #BC6B4F; --accent-2: #99543C; --accent-3: #7E4530;
+    --navy: #3D5A80; --navy-deep: #2E4A6A;
+    --gold: #C99B3F; --gold-deep: #A87E24;
+    --tab: #F0EFEC;
+    --ok: #3E7A55; --warn: #BC6B4F; --danger: #BC6B4F; --on-accent: #FFFFFF;
+    --shadow: 0 1px 8px rgba(0,0,0,.06);
+    --font-type: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --font-hand: var(--font-type);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  a { color: var(--accent-2); text-decoration: none; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 24px 20px 80px; }
+  header { display: flex; align-items: center; gap: 14px; margin: 8px 0 4px; }
+  .logo { width: 42px; height: 42px; border-radius: 14px; background: linear-gradient(135deg, #3D3C37, #2C2B27); display: grid; place-items: center; font-weight: 800; font-size: 20px; color: var(--on-accent); box-shadow: var(--shadow); }
+  h1 { font-size: 22px; margin: 0; letter-spacing: -0.02em; font-weight: 700; }
+  .sub { color: var(--muted); margin: 0 0 20px; }
+  .status { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0 24px; }
+  .pill { border: 1px solid var(--line); background: var(--panel); border-radius: 999px; padding: 6px 14px; font-size: 13px; display: inline-flex; align-items: center; gap: 8px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; }
+  .dot.ok { background: var(--ok); } .dot.warn { background: var(--warn); }
+
+  /* phone mock */
+  .cols { display: grid; grid-template-columns: 360px 1fr; gap: 24px; align-items: start; }
+  @media (max-width: 900px) { .cols { grid-template-columns: 1fr; } }
+  .phone { background: #262626; border: 1px solid #141414; border-radius: 28px; padding: 12px; box-shadow: 0 24px 60px rgba(0,0,0,.28); position: sticky; top: 16px; }
+  /* Notebook page: paper gradient + subtle horizontal ruling lines. */
+  .screen { position: relative; background-color: var(--bg); background-image: linear-gradient(180deg, #FAFAF8, #F5F5F3); border-radius: 18px; overflow: hidden; height: 660px; display: flex; flex-direction: column; }
+  .screen-head { position: relative; z-index: 1; padding: 12px 16px; font-weight: 700; font-size: 19px; letter-spacing: -.02em; display: flex; justify-content: space-between; align-items: center; background: transparent; }
+  .head-actions { display: flex; align-items: center; gap: 8px; }
+  .head-avatar { width: 34px; height: 34px; border-radius: 50%; background: linear-gradient(135deg, #3D3C37, #2C2B27); color: var(--on-accent); display: grid; place-items: center; font-weight: 800; font-size: 15px; box-shadow: 0 2px 8px rgba(0,0,0,.12); border: none; cursor: pointer; }
+  .screen-body { position: relative; z-index: 1; padding: 12px 16px; flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+  .screen::before { content: none !important; display: none !important; }
+  .toggle-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .toggle { display: flex; align-items: center; gap: 5px; color: var(--muted); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+  .chev { color: var(--accent); display: grid; place-items: center; }
+  .manual-link { color: var(--accent); font-size: 12px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; }
+  .section-label { color: var(--muted); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; margin: 14px 0 8px; }
+
+  /* Unstructured log feed (raw entries + parsed annotations). */
+  .feed-date { font-weight: 600; font-size: 15px; margin: 2px 0 14px; }
+  .feed { display: flex; flex-direction: column; gap: 16px; }
+  .entry { display: flex; flex-direction: column; gap: 6px; }
+  .raw-line { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; line-height: 1.55; }
+  .note-block { margin-left: 14px; border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; background: rgba(0,0,0,.02); }
+  .note-block { background: rgba(188,107,79,.04); }
+  .note-accent { display: none; }
+  .note-content { flex: 1; }
+  .note-label-row { display: flex; align-items: center; gap: 6px; margin-bottom: 2px; }
+  .note-label { font-size: 11px; font-weight: 600; letter-spacing: .3px; }
+  .note-block .note-label { color: var(--accent); }
+  .note-body { font-size: 13px; line-height: 1.5; color: var(--text); }
+  .note-structured { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 4px; }
+  .ns-row { display: flex; gap: 6px; align-items: baseline; }
+  .ns-tag { color: var(--muted); font-weight: 800; font-size: 9.5px; text-transform: uppercase; letter-spacing: .4px; flex-shrink: 0; }
+  .ns-val { color: var(--text); font-weight: 600; font-size: 11px; line-height: 1.5; }
+
+  /* Physical paper binder tabs. */
+  /* One rounded notebook dock, matching the supplied reference for both roles. */
+  .tabs { position: relative; z-index: 2; display: flex; margin: 8px 10px 10px; padding: 4px; min-height: 62px; background: var(--panel); border-radius: 24px; box-shadow: 0 4px 16px rgba(0,0,0,.08); }
+  .tab { flex: 1; text-align: center; padding: 13px 4px 8px; min-height: 52px; font-size: 14px; color: var(--muted); cursor: pointer; border: none; background: transparent; font-weight: 600; position: relative; letter-spacing: .4px; transition: color .15s, opacity .15s; }
+  .tab:hover:not(.active) { color: var(--text); }
+  .tab.active { color: var(--accent-2); font-weight: 700; }
+  .tab.active::after { content: ""; position: absolute; left: 50%; bottom: 3px; width: 36px; height: 3px; border-radius: 2px; background: var(--accent); transform: translateX(-50%); }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; background: var(--panel-glass); border: 1px solid var(--line); border-radius: 999px; padding: 8px 12px; font-size: 12px; cursor: pointer; color: var(--text); transition: background .15s, opacity .15s; }
+  .chip:hover { background: var(--line); }
+  .chip:active { opacity: .65; }
+  .chip svg { color: var(--accent); }
+  .ask-hero { margin-bottom: 4px; }
+  .ask-title { font-weight: 600; font-size: 16px; letter-spacing: -.01em; }
+  .ask-hint { color: var(--muted); font-size: 12px; margin: 2px 0 10px; }
+  .query-bar { display: flex; align-items: center; gap: 8px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 8px; box-shadow: 0 2px 8px rgba(0,0,0,.05); }
+  .query-bar .q-ic { color: var(--muted); margin-left: 4px; flex-shrink: 0; }
+  .query-bar input { flex: 1; background: transparent; border: none; border-radius: 10px; padding: 8px 4px; color: var(--text); font-size: 13.5px; min-width: 0; }
+  .query-bar input:focus { outline: none; }
+  .ask-btn { display: inline-flex; align-items: center; gap: 5px; background: linear-gradient(135deg, var(--accent-2), var(--accent)); color: var(--on-accent); border: none; border-radius: 10px; padding: 9px 13px; font-weight: 700; font-size: 13px; cursor: pointer; box-shadow: 0 6px 14px rgba(0,0,0,.18); font-family: inherit; }
+  /* Input bar is a flex item of .screen (NOT inside the scrolling body), so
+     feed content can never slide under/over it — mirrors the real app. */
+  .bar { display: none; flex-shrink: 0; align-items: flex-end; gap: 8px; padding: 8px; margin: 0 12px 10px; background: var(--panel-glass); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 10px 22px rgba(43,36,25,.14); position: relative; z-index: 5; }
+  .bar.visible { display: flex; }
+  .bar input { flex: 1; background: transparent; border: none; border-radius: 10px; padding: 10px 8px; color: var(--text); font-size: 14px; }
+  .bar input:focus { outline: none; }
+  .icon-btn { width: 38px; height: 38px; border-radius: 12px; background: transparent; border: none; color: var(--muted); display: grid; place-items: center; cursor: pointer; }
+  .icon-btn.send { width: 40px; height: 40px; background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: var(--on-accent); box-shadow: 0 8px 18px rgba(43,36,25,.2); }
+
+  .card { background: var(--panel); border-radius: 14px; padding: 14px 16px; margin: 8px 0; box-shadow: 0 1px 8px rgba(0,0,0,.04); }
+  .card h4 { margin: 0 0 6px; font-size: 14px; display: flex; align-items: center; gap: 6px; font-weight: 600; }
+  .card .meta { color: var(--muted); font-size: 12px; }
+  .kv { display: flex; justify-content: space-between; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 13.5px; }
+  .kv:last-child { border-bottom: none; }
+  .kv .k { color: var(--muted); }
+  .kv .v { font-variant-numeric: tabular-nums; font-weight: 600; }
+  .pr-badge { background: linear-gradient(135deg, var(--accent-2), var(--accent)); color: var(--on-accent); border-radius: 999px; padding: 2px 8px; font-size: 11px; font-weight: 700; margin-left: 8px; font-family: var(--font-type); }
+  .upgrade { background: rgba(188,107,79,.05); border-radius: 10px; padding: 8px 10px; }
+  .bar-chart { display: flex; align-items: flex-end; gap: 6px; height: 90px; margin: 8px 0; }
+  .bar-chart .col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 10px; color: var(--muted); }
+  .bar-chart .col i { width: 100%; background: linear-gradient(180deg, var(--accent), var(--accent-3)); border-radius: 8px 8px 3px 3px; min-height: 4px; }
+  .spark { display: flex; align-items: flex-end; gap: 4px; height: 28px; margin: 8px 0 2px; }
+  .spark i { flex: 1; max-width: 20px; background: rgba(20,20,20,.14); border-radius: 4px 4px 2px 2px; min-height: 4px; }
+  .spark i:last-child { background: linear-gradient(180deg, var(--accent), var(--accent-3)); }
+  .stat-filter { padding: 6px 14px; border-radius: 999px; background: var(--panel-2); color: var(--muted); font-size: 13px; font-weight: 600; cursor: pointer; transition: background .15s, color .15s; }
+  .stat-filter:hover { background: var(--line); }
+  .stat-filter.active { background: var(--accent); color: var(--on-accent); border-color: transparent; }
+  .stat-filter.active:hover { background: var(--accent-2); }
+
+  .section { margin-top: 28px; }
+  .section h2 { font-size: 16px; border-bottom: 1px solid var(--line); padding-bottom: 8px; font-family: var(--font-type); font-weight: 700; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); }
+  th { color: var(--muted); font-weight: 500; }
+  code { background: var(--panel-2); border: 1px solid var(--line); border-radius: 5px; padding: 1px 6px; font-size: 12px; color: var(--accent); }
+  .note { color: var(--muted); font-size: 13px; }
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* account settings modal */
+  .phone { position: relative; }
+  .settings-overlay { position: absolute; inset: 12px; display: none; background: rgba(20,20,20,.4); border-radius: 18px; padding: 12px; z-index: 20; align-items: flex-end; }
+  .settings-overlay.open { display: flex; }
+  .settings-sheet { width: 100%; max-height: 100%; overflow: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px; box-shadow: 0 24px 60px rgba(0,0,0,.12); }
+  .settings-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+  .settings-title { font-weight: 700; font-size: 17px; letter-spacing: -.02em; font-family: var(--font-type); }
+  .settings-close { width: 32px; height: 32px; border-radius: 50%; background: var(--panel-glass); border: 1px solid var(--line); color: var(--text); display: grid; place-items: center; cursor: pointer; font-size: 15px; font-family: inherit; }
+  .profile { text-align: center; margin-bottom: 14px; }
+  .settings-avatar { width: 56px; height: 56px; border-radius: 50%; background: linear-gradient(135deg, #4A4335, #2B2419); color: var(--on-accent); display: grid; place-items: center; font-weight: 800; font-size: 22px; margin: 0 auto 6px; box-shadow: 0 8px 18px rgba(0,0,0,.2); font-family: var(--font-type); }
+  .profile-name { font-weight: 700; }
+  .device-row { display: flex; align-items: center; justify-content: space-between; padding: 9px 0; border-bottom: 1px solid var(--line); }
+  .goal-edit-btn { padding: 3px 10px; border-radius: 999px; background: var(--panel-2); border: 1px solid var(--line); color: var(--accent); font-size: 11px; font-weight: 700; cursor: pointer; }
+  .thread-link { display: inline-flex; align-items: center; gap: 5px; margin-top: 8px; color: var(--accent); font-size: 12px; font-weight: 700; cursor: pointer; }
+  .thread-session { border: 1px solid var(--line); border-radius: 12px; background: var(--panel-glass); padding: 12px; margin-bottom: 8px; }
+  .thread-session .ts-date { font-size: 11px; color: var(--muted); font-weight: 600; }
+  .thread-session .ts-line { font-size: 12.5px; color: var(--text); border-left: 2px solid var(--line); padding-left: 8px; margin-top: 5px; }
+  .freq-pills { display: flex; gap: 8px; margin-top: 8px; }
+  .freq-pill { padding: 6px 14px; border-radius: 999px; background: var(--panel-2); border: 1px solid var(--line); color: var(--muted); font-size: 12px; font-weight: 700; cursor: pointer; }
+  .freq-pill.active { background: var(--accent); color: var(--on-accent); border-color: transparent; }
+  .device-row:last-child { border-bottom: none; }
+  .device-left { display: inline-flex; align-items: center; gap: 8px; }
+  .device-ic { width: 28px; height: 28px; border-radius: 8px; background: rgba(20,20,20,.06); border: 1px solid rgba(20,20,20,.16); display: grid; place-items: center; color: var(--accent); }
+  .pill.coming { color: var(--muted); }
+  .coach-row { display: flex; gap: 8px; align-items: flex-end; }
+  .code-input { flex: 1; min-width: 0; background: var(--panel-glass); border: 1px solid var(--line); border-radius: 12px; padding: 11px 12px; color: var(--text); font-size: 14px; text-transform: uppercase; font-family: inherit; }
+  .code-input:focus { outline: none; border-color: var(--accent); }
+  .connect-btn { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: var(--on-accent); border: none; border-radius: 12px; padding: 12px 16px; font-weight: 700; cursor: pointer; box-shadow: 0 8px 18px rgba(11,8,20,.4); font-family: inherit; transition: opacity .15s; }
+  .connect-btn:hover { opacity: .85; }
+  .connect-btn:active { opacity: .7; }
+  .signout-btn { width: 100%; background: var(--panel-glass); border: 1px solid var(--line); color: var(--text); border-radius: 14px; padding: 13px; font-weight: 700; cursor: pointer; font-family: inherit; transition: opacity .15s; }
+  .signout-btn:hover { opacity: .85; }
+  .signout-btn:active { opacity: .7; }
+
+  /* Data & Privacy action rows */
+  .privacy-row { display: flex; flex-direction: column; align-items: stretch; gap: 3px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .privacy-row:last-child { border-bottom: none; }
+  .privacy-label { font-weight: 700; font-size: 13px; color: var(--text); }
+  .privacy-sub { color: var(--muted); font-size: 11.5px; line-height: 1.45; }
+  .coach-confirm-overlay { position: absolute; inset: 12px; display: none; background: rgba(20,20,20,.4); border-radius: 18px; padding: 12px; z-index: 30; align-items: flex-end; }
+  .coach-confirm-overlay.open { display: flex; }
+  .coach-confirm-sheet { width: 100%; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px; box-shadow: 0 24px 60px rgba(0,0,0,.12); }
+
+  /* role switcher */
+  .leftcol { display: flex; flex-direction: column; }
+  .role-switch { display: flex; gap: 8px; margin-bottom: 10px; }
+  .role-btn { flex: 1; background: var(--panel-2); border-radius: 10px; padding: 9px; font-weight: 600; font-size: 13px; color: var(--muted); cursor: pointer; letter-spacing: .3px; }
+  .role-btn.active { background: linear-gradient(135deg, var(--accent-2), var(--accent)); color: var(--on-accent); border-color: transparent; box-shadow: 0 6px 14px rgba(43,36,25,.18); }
+
+  /* coach list */
+  .coach-code-box { text-align: center; padding: 12px; margin: 8px 0; background: var(--panel-2); border-radius: 12px; }
+  .coach-code { font-family: var(--font-type); font-size: 26px; letter-spacing: 5px; color: var(--accent); font-weight: 800; }
+  .sort-row { display: flex; gap: 6px; margin-bottom: 10px; }
+  .sort-pill { padding: 5px 12px; border-radius: 999px; background: var(--panel-2); color: var(--muted); font-size: 12px; font-weight: 600; cursor: pointer; }
+  .sort-pill.active { background: var(--accent); color: var(--on-accent); border-color: transparent; }
+  .client-card { background: var(--panel); border-radius: 12px; padding: 12px 14px; margin: 10px 0; box-shadow: 0 1px 8px rgba(0,0,0,.04); cursor: pointer; transition: opacity .15s; }
+  .client-card:hover { opacity: .85; }
+  .client-card:active { opacity: .65; }
+  .client-card.inactive { background: var(--panel-2); box-shadow: none; }
+  .client-row { display: flex; justify-content: space-between; align-items: center; }
+  .client-name { font-family: var(--font-type); font-weight: 700; font-size: 14.5px; color: var(--text); }
+  .client-activity { color: var(--muted); font-size: 11.5px; margin-top: 1px; }
+  .client-card.inactive .client-activity { color: var(--muted); font-weight: 700; }
+  .chev-ico { color: var(--muted); font-size: 20px; }
+  .client-chips { display: flex; gap: 6px; margin-top: 8px; }
+  .chip-sm { font-size: 11px; font-weight: 700; color: var(--accent); background: rgba(166,61,47,.08); border: 1px solid rgba(166,61,47,.22); border-radius: 999px; padding: 3px 9px; font-family: var(--font-type); transition: opacity .15s; }
+  .chip-sm:hover { opacity: .75; }
+
+  /* client detail */
+  .back-row { display: flex; align-items: center; gap: 4px; color: var(--accent); font-family: var(--font-type); font-weight: 700; font-size: 13px; cursor: pointer; margin-bottom: 6px; transition: opacity .15s; }
+  .back-row:hover { opacity: .7; }
+  .client-detail-name { font-family: var(--font-type); font-weight: 700; font-size: 19px; }
+  .seg-row { display: flex; gap: 6px; margin: 12px 0; }
+  .seg-pill { flex: 1; min-width: 0; text-align: center; padding: 7px 4px; border-radius: 999px; background: var(--panel-2); color: var(--muted); font-size: 13px; font-weight: 600; cursor: pointer; }
+  .seg-pill.active { background: var(--accent); color: var(--on-accent); border-color: transparent; }
+  .tile-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .stat-tile { flex: 1; min-width: 44%; min-height: 70px; background: var(--panel); border-radius: 14px; padding: 12px 8px; text-align: center; box-shadow: 0 1px 8px rgba(0,0,0,.04); }
+  .stat-tile.clickable { cursor: pointer; position: relative; transition: opacity .15s; }
+  .stat-tile.clickable:hover { opacity: .85; }
+  .stat-tile.clickable:active { opacity: .65; }
+  .tile-chev { position: absolute; top: 6px; right: 8px; color: var(--muted); font-size: 12px; }
+  .stat-value { font-family: var(--font-type); font-weight: 800; font-size: 18px; color: var(--accent); }
+  .stat-label { color: var(--muted); font-size: 10px; font-weight: 600; margin-top: 2px; }
+  .trend-row { display: flex; justify-content: space-between; text-align: center; }
+  .trend-stat { flex: 1; cursor: pointer; transition: opacity .15s; border-radius: 8px; padding: 6px 2px; }
+  .trend-stat:hover { background: var(--panel-2); }
+  .trend-stat:active { opacity: .65; }
+  .trend-val { font-family: var(--font-type); font-weight: 800; font-size: 17px; color: var(--accent); }
+  .trend-label { color: var(--muted); font-size: 10px; margin-top: 2px; }
+  .show-all-pr { display: block; text-align: center; padding: 8px 0; color: var(--accent); font-size: 12px; font-weight: 700; cursor: pointer; font-family: var(--font-type); }
+  .show-all-pr:hover { opacity: .7; }
+  .journal-filter { padding: 5px 12px; border-radius: 999px; background: var(--panel-glass); border: 1px solid var(--line); color: var(--muted); font-size: 11.5px; font-weight: 700; cursor: pointer; font-family: var(--font-type); transition: background .15s, color .15s; }
+  .journal-filter:hover { background: var(--line); }
+  .journal-filter.active { background: var(--accent); color: var(--on-accent); border-color: transparent; }
+  .journal-entry { transition: opacity .15s; }
+  .note-draft { width: 100%; min-height: 56px; background: transparent; border: none; resize: none; font-size: 13px; line-height: 1.6; color: var(--text); font-family: var(--font-type); outline: none; }
+  .note-draft::placeholder { color: var(--muted); }
+  .note-add-btn { background: var(--accent); color: var(--on-accent); border: none; border-radius: 999px; padding: 7px 18px; font-size: 12px; font-weight: 700; font-family: var(--font-type); cursor: pointer; }
+  .note-add-btn:hover { opacity: .85; }
+  .note-add-btn:disabled { opacity: .5; cursor: default; }
+  .goal-bar { height: 8px; border-radius: 5px; background: var(--panel-2); overflow: hidden; margin: 6px 0 4px; }
+  .goal-bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); border-radius: 5px; }
+  .goal-bar i.achieved { background: linear-gradient(90deg, var(--accent), var(--accent-2)); }
+  .journal-head { display: flex; align-items: center; justify-content: space-between; padding: 11px 14px; cursor: pointer; transition: background .15s; }
+  .journal-head:hover { background: rgba(20,20,20,.03); }
+  .journal-chev { color: var(--muted); font-size: 13px; }
+  .journal-detail { border-top: 1px solid var(--line); padding: 4px 14px 6px; }
+  .note-body { padding: 2px 14px 12px; font-size: 13px; line-height: 1.6; color: var(--text); font-family: var(--font-type); }
+  .note-body.clamped { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  /* Danger zone accordion (coach dashboard) */
+  .danger-head { display: flex; align-items: center; gap: 8px; cursor: pointer; padding: 10px 0; border-top: 1px solid rgba(166,61,47,.3); margin-top: 18px; transition: opacity .15s; }
+  .danger-head:hover { opacity: .7; }
+  .danger-title { font-size: 12px; font-weight: 700; color: var(--danger); flex: 1; font-family: var(--font-type); }
+  .danger-body { background: linear-gradient(180deg, #FFFEF9, #F6F0E0); border: 1px solid rgba(166,61,47,.3); border-radius: 10px; padding: 12px; margin-top: 6px; }
+  .danger-picker { display: flex; align-items: center; justify-content: space-between; background: var(--panel-glass); border: 1px solid var(--line); border-radius: 10px; padding: 11px 12px; cursor: pointer; min-height: 44px; }
+  .danger-picker-list { border: 1px solid var(--line); border-radius: 10px; margin-top: 6px; overflow: hidden; }
+  .danger-picker-item { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; border-bottom: 1px solid var(--line); cursor: pointer; min-height: 40px; }
+  .danger-picker-item:last-child { border-bottom: none; }
+  .danger-picker-item:hover { background: var(--accentSoft, rgba(166,61,47,.08)); }
+  .danger-picker-item.selected { background: rgba(166,61,47,.08); }
+  .danger-actions { margin-top: 12px; display: flex; flex-direction: column; gap: 10px; }
+  .danger-status-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .danger-status-pill { display: inline-flex; align-items: center; gap: 5px; padding: 8px 14px; border-radius: 999px; background: var(--panel-glass); border: 1px solid var(--line); color: var(--muted); font-size: 12px; font-weight: 700; font-family: var(--font-type); cursor: pointer; }
+  .danger-status-pill.active { background: var(--accent); color: var(--on-accent); border-color: transparent; }
+  .danger-remove { display: flex; align-items: center; gap: 8px; padding: 10px 0; color: var(--danger); font-size: 12px; font-weight: 700; cursor: pointer; font-family: var(--font-type); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">F</div>
+    <div>
+      <h1>Ticket</h1>
+      <p class="sub">CrossFit / HYROX athlete tracking — conversational logging, PR intelligence, wearable sync, coach accounts.</p>
+    </div>
+  </header>
+
+  <div class="status">
+    <span class="pill"><span class="dot ok"></span>Backend typecheck clean (<code>tsc --noEmit</code>)</span>
+    <span class="pill"><span class="dot ok"></span>157/157 backend tests · 69/69 mobile tests passing</span>
+    <span class="pill"><span class="dot ok"></span>Macro goals · mood parsing · workout threading · notification prefs</span>
+    <span class="pill"><span class="dot ok"></span>e1RM (Epley) · adherence compliance · structured parse</span>
+    <span class="pill"><span class="dot ok"></span>Account deletion · data export · health consent</span>
+    <span class="pill"><span class="dot ok"></span>Legal links · health disclaimer · report / block controls</span>
+    <span class="pill"><span class="dot ok"></span>Permanent coach codes · avatar upload (picker → Supabase Storage)</span>
+    <span class="pill"><span class="dot ok"></span>Mobile app (Expo) typechecks clean</span>
+    <span class="pill"><span class="dot ok"></span>Role-based nav: Log · Ask · Stats · Feed · Coach (coach-only) + Account Settings modal</span>
+    <span class="pill"><span class="dot warn"></span>API is headless — needs Postgres + Gemini (see run steps below)</span>
+  </div>
+
+  <div class="cols">
+    <!-- Phone mock -->
+    <div class="leftcol">
+      <div class="role-switch">
+        <button class="role-btn active" id="role-athlete">Athlete account</button>
+        <button class="role-btn" id="role-coach">Coach account</button>
+      </div>
+    <div class="phone">
+      <div class="screen">
+        <div class="screen-head">
+          <span id="screen-title">Log</span>
+          <span class="head-actions">
+            <button class="head-avatar" id="avatar-btn">A</button>
+          </span>
+        </div>
+        <div class="screen-body">
+          <!-- Home / Log (collapsed = unstructured journal feed) -->
+          <div class="panel active" id="panel-home">
+            <div class="feed-date">Mon, Aug 18</div>
+            <div class="feed">
+              <div class="entry" data-cat="training">
+                <div class="raw-line">Back squat 5x5 at 225, felt heavy today</div>
+                <div class="note-block">
+                  <div class="note-label-row"><span class="note-label">noted for you</span></div>
+                  <div class="note-body">Back squat 5x5 @ 225 lb. RPE ran high today — worth watching next session.</div>
+                  <div class="note-structured"><div class="ns-row"><span class="ns-tag">sets</span><span class="ns-val">Back squat · 225 lb × 5</span></div></div>
+                  <div class="thread-link" onclick="openThreadDemo()" title="View all 4 sessions of this workout"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>History of this workout · 4 sessions</div>
+                </div>
+              </div>
+              <div class="entry" data-cat="training">
+                <div class="raw-line">Murph today, 42:10 – new best!</div><div class="note-block"><div class="note-label-row"><span class="note-label">noted for you</span></div>
+                  <div class="note-body">Murph PR! 42:10. 1:24 faster than your last attempt.</div>
+                </div>
+              </div>
+              <div class="entry" data-cat="nutrition">
+                <div class="raw-line">Lunch — chicken, rice, greens</div><div class="note-block"><div class="note-label-row"><span class="note-label">noted for you</span></div>
+                  <div class="note-body">Macros · 640 cal · 52g P · 61g C · 14g F</div>
+                  <div class="note-structured"><div class="ns-row"><span class="ns-tag">foods</span><span class="ns-val">Chicken · rice · greens — 640 cal · 52P / 61C / 14F</span></div></div>
+                </div>
+              </div>
+              <div class="entry" data-cat="recovery">
+                <div class="raw-line">Weigh-in 82.4 kg, 5g creatine this morning</div><div class="note-block"><div class="note-label-row"><span class="note-label">noted for you</span></div>
+                  <div class="note-body">Recovery note logged.</div>
+                  <div class="note-structured">
+                    <div class="ns-row"><span class="ns-tag">body metrics</span><span class="ns-val">Weight · 82.4 kg</span></div>
+                    <div class="ns-row"><span class="ns-tag">supplements</span><span class="ns-val">Creatine · 5g</span></div>
+                  </div>
+                </div>
+              </div>
+              <div class="entry" data-cat="recovery">
+                <div class="raw-line">Feeling great today, energy was high</div><div class="note-block"><div class="note-label-row"><span class="note-label">noted for you</span></div>
+                  <div class="note-body">Mood logged · Great (8/10). Tracked over time on your Stats tab.</div>
+                  <div class="note-structured"><div class="ns-row"><span class="ns-tag">mood</span><span class="ns-val">Great · 8/10</span></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Workout thread history (Phase 3 demo) -->
+          <div class="panel" id="panel-thread">
+            <div class="meta" style="margin-bottom:10px">4 sessions of the same workout</div>
+            <div class="thread-session">
+              <div class="ts-date">Mon, Aug 18 · latest</div>
+              <div class="ts-line">Back Squat @ 225 lb × 5</div>
+            </div>
+            <div class="thread-session">
+              <div class="ts-date">Aug 11</div>
+              <div class="ts-line">Back Squat @ 220 lb × 5</div>
+            </div>
+            <div class="thread-session">
+              <div class="ts-date">Aug 4</div>
+              <div class="ts-line">Back Squat @ 215 lb × 5</div>
+            </div>
+            <div class="thread-session">
+              <div class="ts-date">Jul 28 · first session</div>
+              <div class="ts-line">Back Squat @ 205 lb × 5</div>
+            </div>
+            <span class="manual-link" onclick="closeThreadDemo()" style="margin-top:6px">← Back to Log</span>
+          </div>
+
+          <!-- Ask (prominent always-visible input) -->
+          <div class="panel" id="panel-query">
+            <div class="ask-hero">
+              <div class="ask-title">Ask your history anything</div>
+              <div class="ask-hint">Answers come from your own logs — PRs, workouts, macros, sleep.</div>
+              <div class="query-bar">
+                <svg class="q-ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <input placeholder="Ask about your training…" />
+                <button class="ask-btn">Ask<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg></button>
+              </div>
+            </div>
+            <div class="section-label">Try asking</div>
+            <div class="chips">
+              <span class="chip"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="6"/><polyline points="8.5 13.9 7.5 21 12 18.5 16.5 21 15.5 13.9"/></svg>What's my PR on clean and jerk?</span>
+              <span class="chip"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>How's my sleep been this week?</span>
+              <span class="chip"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>Am I getting stronger on squats?</span>
+            </div>
+            <div class="section-label">Recent timeline</div>
+            <div class="card"><div class="meta"><b>Murph</b> — 08-14</div></div>
+            <div class="card"><div class="meta"><b>Macros · 2,150 cal</b> — 08-13</div></div>
+            <div class="card"><div class="meta"><b>Recovery 78%</b> — 08-13</div></div>
+          </div>
+
+          <!-- Stats -->
+          <div class="panel" id="panel-stats">
+            <!-- Filter pills -->
+            <div style="display:flex;gap:8px;margin-bottom:14px">
+              <span class="stat-filter active" data-filter="all">All</span>
+              <span class="stat-filter" data-filter="lifts">Lifts</span>
+              <span class="stat-filter" data-filter="wods">WODs</span>
+              <span class="stat-filter" data-filter="vitality">Vitality</span>
+            </div>
+
+            <!-- Training Benchmarks -->
+            <div id="stats-training">
+              <div class="section-label" data-cat="both">Training Benchmarks</div>
+              <div class="card" data-cat="lift">
+                <h4><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#141414" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>Back Squat</h4>
+                <div class="kv"><span class="k">Best</span><span class="v">140 kg</span></div>
+                <div class="kv"><span class="k">Latest</span><span class="v">137.5 kg · 9 attempts</span></div>
+                <div class="spark"><i style="height:8px"></i><i style="height:12px"></i><i style="height:16px"></i><i style="height:14px"></i><i style="height:20px"></i><i style="height:18px"></i><i style="height:24px"></i></div>
+              </div>
+              <div class="card" data-cat="wod">
+                <h4><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#141414" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>Murph</h4>
+                <div class="kv"><span class="k">Best</span><span class="v">42:10</span></div>
+                <div class="kv"><span class="k">Latest</span><span class="v">44:02 · 6 attempts</span></div>
+                <div class="spark"><i style="height:10px"></i><i style="height:16px"></i><i style="height:12px"></i><i style="height:20px"></i><i style="height:14px"></i><i style="height:24px"></i></div>
+              </div>
+              <div class="card" data-cat="wod">
+                <h4><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#141414" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>Fran</h4>
+                <div class="kv"><span class="k">Best</span><span class="v">3:58</span></div>
+                <div class="kv"><span class="k">Latest</span><span class="v">4:12 · 4 attempts</span></div>
+                <div class="spark"><i style="height:22px"></i><i style="height:18px"></i><i style="height:24px"></i><i style="height:16px"></i></div>
+              </div>
+
+              <div class="section-label" data-cat="lift">Strength e1RM <span style="text-transform:none;font-weight:600;color:var(--muted);letter-spacing:0">· Epley: weight × (1 + reps/30)</span></div>
+              <div class="card" data-cat="lift">
+                <h4><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#141414" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>Back Squat e1RM</h4>
+                <div class="kv"><span class="k">Best</span><span class="v">157 kg <span class="pr-badge">e1RM</span></span></div>
+                <div class="kv"><span class="k">Recent</span><span class="v">153 kg · 9 sets</span></div>
+                <div class="spark"><i style="height:10px"></i><i style="height:14px"></i><i style="height:18px"></i><i style="height:16px"></i><i style="height:22px"></i><i style="height:20px"></i><i style="height:26px"></i></div>
+              </div>
+              <div class="card" data-cat="lift">
+                <h4><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#141414" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>Deadlift e1RM</h4>
+                <div class="kv"><span class="k">Best</span><span class="v">205 kg</span></div>
+                <div class="kv"><span class="k">Recent</span><span class="v">198 kg · 12 sets</span></div>
+                <div class="spark"><i style="height:8px"></i><i style="height:12px"></i><i style="height:16px"></i><i style="height:14px"></i><i style="height:20px"></i><i style="height:24px"></i></div>
+              </div>
+
+              <div class="section-label" data-cat="both">Personal Records</div>
+              <div class="card" data-cat="lift">
+                <div class="kv"><span class="k">Back Squat</span><span class="v">140 kg <span class="pr-badge">PR</span></span></div>
+                <div class="kv"><span class="k">Clean &amp; Jerk</span><span class="v">100 kg</span></div>
+              </div>
+              <div class="card" data-cat="wod">
+                <div class="kv"><span class="k">Murph</span><span class="v">42:10 <span class="pr-badge">PR</span></span></div>
+              </div>
+              <div class="card upgrade" data-cat="lift">
+                <h4><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#141414" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>Progression unlocked</h4>
+                <div class="meta">Step-ups → Box Jumps (first time at a harder variation).</div>
+              </div>
+
+              <div class="section-label" data-cat="both">Goals</div>
+              <div class="card" data-cat="lift">
+                <h4>Back Squat 150 kg</h4>
+                <div class="goal-bar"><i style="width:93%"></i></div>
+                <div class="meta">140 / 150 kg · 93% · due Sep 30</div>
+              </div>
+              <div class="card" data-cat="wod">
+                <h4>Murph sub-40:00</h4>
+                <div class="goal-bar"><i style="width:78%"></i></div>
+                <div class="meta">42:10 · closing in</div>
+              </div>
+            </div>
+
+            <!-- Daily Vitality -->
+            <div id="stats-vitality" style="display:none">
+              <div class="section-label">Daily Vitality</div>
+
+              <div class="card" data-vitality="sleep" style="margin-bottom:10px">
+                <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+                  <span style="font-weight:700;font-size:14px;font-family:var(--font-type)">Sleep</span>
+                </div>
+                <div style="display:flex;gap:20px;align-items:flex-end">
+                  <div>
+                    <div style="font-size:22px;font-weight:800">7h 32m</div>
+                    <div style="font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.4px">average (last 3 days)</div>
+                  </div>
+                </div>
+                <div class="spark" style="margin-top:8px"><i style="height:10px;background:var(--accent)"></i><i style="height:14px;background:var(--accent)"></i><i style="height:18px;background:var(--accent)"></i><i style="height:22px;background:var(--accent)"></i></div>
+                <div style="font-style:italic;color:var(--muted);font-size:12px;margin-top:6px;font-family:var(--font-type)">*Your sleep has been trending up—great work.</div>
+              </div>
+
+              <div class="card" data-vitality="macros" style="margin-bottom:10px">
+                <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg>
+                  <span style="font-weight:700;font-size:14px;font-family:var(--font-type)">Macros</span>
+                </div>
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+                  <div style="font-size:14px;font-weight:700;line-height:22px">
+                    P: 180g / C: 250g / F: 65g
+                  </div>
+                  <span class="goal-edit-btn" onclick="openMacroGoalEditor()">Edit goal</span>
+                </div>
+                <div style="font-size:11px;color:var(--muted);font-weight:600;margin-top:2px">3-day avg</div>
+                <div style="margin-top:8px;display:flex;flex-direction:column;gap:6px">
+                  <div style="display:flex;align-items:center;gap:8px"><span style="font-size:11px;font-weight:700;color:var(--muted);width:52px">Calories</span><div style="flex:1;height:5px;border-radius:999px;background:var(--panel-2);overflow:hidden"><div style="width:77%;height:100%;border-radius:999px;background:var(--accent)"></div></div><span style="font-size:11px;color:var(--muted);font-weight:600">1,840 / 2,400</span></div>
+                  <div style="display:flex;align-items:center;gap:8px"><span style="font-size:11px;font-weight:700;color:var(--muted);width:52px">Protein</span><div style="flex:1;height:5px;border-radius:999px;background:var(--panel-2);overflow:hidden"><div style="width:100%;height:100%;border-radius:999px;background:var(--accent)"></div></div><span style="font-size:11px;color:var(--muted);font-weight:600">180 / 160 g</span></div>
+                  <div style="display:flex;align-items:center;gap:8px"><span style="font-size:11px;font-weight:700;color:var(--muted);width:52px">Carbs</span><div style="flex:1;height:5px;border-radius:999px;background:var(--panel-2);overflow:hidden"><div style="width:100%;height:100%;border-radius:999px;background:var(--accent)"></div></div><span style="font-size:11px;color:var(--muted);font-weight:600">250 / 250 g</span></div>
+                </div>
+                <div class="spark" style="margin-top:8px"><i style="height:12px;background:var(--accent)"></i><i style="height:16px;background:var(--accent)"></i><i style="height:14px;background:var(--accent)"></i></div>
+              </div>
+
+              <div class="card" data-vitality="hrv">
+                <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+                  <span style="font-weight:700;font-size:14px;font-family:var(--font-type)">Recovery</span>
+                </div>
+                <div style="display:flex;gap:20px;align-items:flex-end">
+                  <div>
+                    <div style="font-size:22px;font-weight:800">85%</div>
+                    <div style="font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.4px">HRV Readiness</div>
+                  </div>
+                  <div>
+                    <div style="font-size:16px;font-weight:800">Today</div>
+                    <div style="font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.4px">latest</div>
+                  </div>
+                </div>
+                <div class="spark" style="margin-top:8px"><i style="height:10px;background:var(--accent)"></i><i style="height:14px;background:var(--accent)"></i><i style="height:16px;background:var(--accent)"></i><i style="height:20px;background:var(--accent)"></i></div>
+              </div>
+
+              <div id="manage-dash" style="margin-top:4px">
+                <div id="manage-dash-toggle" style="display:flex;align-items:center;gap:6px;padding:10px 0;color:var(--muted);font-size:12px;font-weight:600;cursor:pointer" onclick="toggleManageDash()">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+                  <span style="flex:1">Manage Dashboard</span>
+                  <span id="manage-dash-chev" style="font-size:13px">›</span>
+                </div>
+                <div id="manage-dash-list" style="display:none;flex-direction:column;gap:6px;margin-top:2px">
+                  <div class="vit-on" data-vit="sleep" onclick="toggleVit(this)" style="display:flex;align-items:center;justify-content:space-between;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel-glass);cursor:pointer">
+                    <span style="display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600;color:var(--text)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>Sleep</span>
+                    <span class="vit-eye" style="color:var(--accent);font-size:12px">●</span>
+                  </div>
+                  <div class="vit-on" data-vit="hrv" onclick="toggleVit(this)" style="display:flex;align-items:center;justify-content:space-between;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel-glass);cursor:pointer">
+                    <span style="display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600;color:var(--text)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>Recovery / HRV</span>
+                    <span class="vit-eye" style="color:var(--accent);font-size:12px">●</span>
+                  </div>
+                  <div class="vit-on" data-vit="macros" onclick="toggleVit(this)" style="display:flex;align-items:center;justify-content:space-between;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel-glass);cursor:pointer">
+                    <span style="display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600;color:var(--text)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg>Macros</span>
+                    <span class="vit-eye" style="color:var(--accent);font-size:12px">●</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Manage Navigation drawer (always available, any filter) -->
+            <div id="manage-nav" style="margin-top:4px">
+              <div id="manage-nav-toggle" style="display:flex;align-items:center;gap:6px;padding:10px 0;color:var(--muted);font-size:12px;font-weight:600;cursor:pointer" onclick="toggleManageNav()">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
+                <span style="flex:1">Manage Navigation</span>
+                <span id="manage-nav-chev" style="font-size:13px">›</span>
+              </div>
+              <div id="manage-nav-list" style="display:none;flex-direction:column;gap:6px;margin-top:2px">
+                <div style="display:flex;align-items:center;justify-content:space-between;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel-glass)">
+                  <span style="display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600;color:var(--text)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>Feed tab</span>
+                  <input type="checkbox" id="feed-toggle" checked style="width:18px;height:18px;accent-color:var(--accent);cursor:pointer" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Feed (cross-day activity timeline) -->
+          <div class="panel" id="panel-feed">
+            <!-- Today -->
+            <div class="card" style="margin-bottom:10px">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+                <span style="font-weight:700;font-size:15px">Today</span>
+                <span style="color:var(--muted);font-size:11px">4 entries</span>
+              </div>
+              <div style="display:flex;gap:6px;padding-top:8px;border-top:1px solid var(--line)">
+                <div style="flex:1">
+                  <div style="font-size:13.5px;font-weight:600">Back squat 5x5 at 225</div>
+                  <div style="font-size:11px;color:var(--muted)">Workout · 5 sets</div>
+                </div>
+              </div>
+              <div style="display:flex;gap:6px;padding-top:8px;margin-top:6px;border-top:1px solid var(--line)">
+                <div style="flex:1">
+                  <div style="font-size:13.5px;font-weight:600">Macros</div>
+                  <div style="font-size:11px;color:var(--muted)">640 cal · 52g P · 61g C · 14g F</div>
+                </div>
+              </div>
+              <div style="display:flex;gap:6px;padding-top:8px;margin-top:6px;border-top:1px solid var(--line)">
+                <div style="flex:1">
+                  <div style="font-size:13.5px;font-weight:600">Sleep</div>
+                  <div style="font-size:11px;color:var(--muted)">Wearable data synced</div>
+                </div>
+              </div>
+              <div style="display:flex;gap:6px;padding-top:8px;margin-top:6px;border-top:1px solid var(--line)">
+                <div style="flex:1">
+                  <div style="font-size:13.5px;font-weight:600">Murph — 42:10</div>
+                  <div style="font-size:11px;color:var(--muted)">Workout · PR detected</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Yesterday -->
+            <div class="card" style="margin-bottom:10px">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+                <span style="font-weight:700;font-size:15px">Yesterday</span>
+                <span style="color:var(--muted);font-size:11px">2 entries</span>
+              </div>
+              <div style="display:flex;gap:6px;padding-top:8px;border-top:1px solid var(--line)">
+                <div style="flex:1">
+                  <div style="font-size:13.5px;font-weight:600">Macros</div>
+                  <div style="font-size:11px;color:var(--muted)">2,150 cal · 180g P · 250g C · 65g F</div>
+                </div>
+              </div>
+              <div style="display:flex;gap:6px;padding-top:8px;margin-top:6px;border-top:1px solid var(--line)">
+                <div style="flex:1">
+                  <div style="font-size:13.5px;font-weight:600">Recovery</div>
+                  <div style="font-size:11px;color:var(--muted)">Score synced · 78%</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 2 days ago -->
+            <div class="card">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+                <span style="font-weight:700;font-size:15px">Mon, Aug 16</span>
+                <span style="color:var(--muted);font-size:11px">1 entry</span>
+              </div>
+              <div style="display:flex;gap:6px;padding-top:8px;border-top:1px solid var(--line)">
+                <div style="flex:1">
+                  <div style="font-size:13.5px;font-weight:600">Fran — 4:12</div>
+                  <div style="font-size:11px;color:var(--muted)">Workout</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Coach (coach accounts) -->
+          <div class="panel" id="panel-coach">
+            <!-- Search bar -->
+            <div style="display:flex;align-items:center;gap:8px;background:var(--panel-glass);border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:12px">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <input id="coach-search" placeholder="Search clients…" style="flex:1;background:transparent;border:none;color:var(--text);font-size:13px;font-family:var(--font-type)" />
+            </div>
+
+            <!-- Recent quick-access pills -->
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px">
+              <span style="font-size:11px;color:var(--muted);font-weight:600">Recent</span>
+              <div id="recent-pills" style="display:flex;gap:6px"></div>
+            </div>
+
+            <div id="active-clients-list"></div>
+
+            <!-- Archived / Paused clients -->
+            <div style="margin-top:20px">
+              <div id="archived-header" style="display:flex;align-items:center;gap:8px;cursor:pointer;padding:8px 0;border-top:1px solid var(--line);transition:opacity .15s" onmouseover="this.style.opacity='.7'" onmouseout="this.style.opacity='1'">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5"/><line x1="10" y1="12" x2="14" y2="12"/></svg>
+                <span style="font-size:12px;color:var(--muted);font-weight:700;flex:1">Archived / Paused (<span id="archived-count">0</span>)</span>
+                <span id="arch-chevron" style="color:var(--muted);font-size:14px">›</span>
+              </div>
+              <div id="archived-list" style="display:none;margin-left:20px"></div>
+            </div>
+
+            <!-- Advanced client management (danger zone) -->
+            <div class="danger-head" onclick="toggleDanger()">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--danger)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+              <span class="danger-title">Advanced Client Management (Danger Zone)</span>
+              <span id="danger-chev" style="color:var(--danger);font-size:14px">›</span>
+            </div>
+            <div id="danger-body" style="display:none">
+              <div class="danger-body">
+                <div class="danger-picker" onclick="toggleDangerPicker()">
+                  <span id="danger-picker-label" style="color:var(--muted);font-size:13px">Select client to manage…</span>
+                  <span id="danger-picker-chev" style="color:var(--muted);font-size:13px">▾</span>
+                </div>
+                <div id="danger-picker-list" class="danger-picker-list" style="display:none"></div>
+                <div id="danger-actions" class="danger-actions" style="display:none">
+                  <div class="danger-status-row">
+                    <span class="danger-status-pill active" data-status="active" onclick="setManageStatus(this)">✓ Active</span>
+                    <span class="danger-status-pill" data-status="paused" onclick="setManageStatus(this)">⏸ Pause</span>
+                    <span class="danger-status-pill" data-status="archived" onclick="setManageStatus(this)">📦 Archive</span>
+                  </div>
+                  <div class="danger-remove" onclick="confirmRemoveClient()">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--danger)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                    <span id="danger-manage-name">Remove client permanently</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Client detail -->
+          <div class="panel" id="panel-coach-client">
+            <div class="back-row" id="client-back">‹ Back to clients</div>
+            <div style="display:flex;justify-content:space-between;align-items:flex-start">
+              <div>
+                <div class="client-detail-name" id="client-name">Emma K.</div>
+                <div class="meta" id="client-email">emma@example.com</div>
+                <div style="display:flex;gap:6px;margin-top:8px">
+                  <button class="journal-filter" type="button" onclick="reportClient()">Report</button>
+                  <button class="journal-filter" type="button" onclick="blockClient()">Block</button>
+                </div>
+              </div>
+              <span id="client-detail-status" style="font-size:10px;font-weight:700;color:var(--ok);border:1px solid var(--ok);border-radius:999px;padding:2px 8px;text-transform:uppercase">active</span>
+            </div>
+
+            <div class="seg-row">
+              <button class="seg-pill active" data-seg="overview">Overview</button>
+              <button class="seg-pill" data-seg="logs">Journal</button>
+              <button class="seg-pill" data-seg="goals">Goals</button>
+              <button class="seg-pill" data-seg="notes">Notes</button>
+            </div>
+
+            <div class="seg-panel" id="seg-overview">
+              <div class="tile-row">
+                <div class="stat-tile clickable" onclick="goToJournal('workout')">
+                  <span class="tile-chev">›</span>
+                  <div class="stat-value">18</div><div class="stat-label">Workouts · 30d</div>
+                </div>
+                <div class="stat-tile clickable" onclick="goToJournal('macros')">
+                  <span class="tile-chev">›</span>
+                  <div class="stat-value">9</div><div class="stat-label">Macro logs · 30d</div>
+                </div>
+                <div class="stat-tile clickable" onclick="toggleAllPrs()">
+                  <span class="tile-chev">›</span>
+                  <div class="stat-value">3</div><div class="stat-label">PRs</div>
+                </div>
+                <div class="stat-tile clickable" onclick="showSeg('goals')">
+                  <span class="tile-chev">›</span>
+                  <div class="stat-value">2 / 1</div><div class="stat-label">Active / achieved</div>
+                </div>
+              </div>
+              <div class="section-label">Trend snapshot</div>
+              <div class="card">
+                <div class="trend-row">
+                  <div class="trend-stat" onclick="goToJournal('health')"><div class="trend-val">78%</div><div class="trend-label">Avg recovery</div></div>
+                  <div class="trend-stat" onclick="goToJournal('health')"><div class="trend-val">7h 42m</div><div class="trend-label">Avg sleep</div></div>
+                  <div class="trend-stat" onclick="goToJournal('macros')"><div class="trend-val">2,140</div><div class="trend-label">Avg calories</div></div>
+                </div>
+              </div>
+              <div class="section-label">Compliance</div>
+              <div class="card">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+                  <span style="font-size:12px;font-weight:700;font-family:var(--font-type)">Planned vs hit</span>
+                  <span class="pr-badge">on track</span>
+                </div>
+                <div class="goal-bar"><i style="width:67%"></i></div>
+                <div class="meta">2 / 3 hit · 67% · 3 active goals, 2 achieved this cycle</div>
+              </div>
+              <div class="section-label">Recent PRs</div>
+              <div class="card">
+                <div class="kv"><span class="k">Back Squat</span><span class="v">140 kg <span class="pr-badge">PR</span></span></div>
+                <div class="meta">2026-08-16</div>
+              </div>
+              <div class="card">
+                <div class="kv"><span class="k">Murph</span><span class="v">42:10 <span class="pr-badge">PR</span></span></div>
+                <div class="meta">2026-08-14</div>
+              </div>
+              <div id="extra-prs" style="display:none">
+                <div class="card">
+                  <div class="kv"><span class="k">Clean &amp; Jerk</span><span class="v">100 kg <span class="pr-badge">PR</span></span></div>
+                  <div class="meta">2026-08-02</div>
+                </div>
+              </div>
+              <span class="show-all-pr" id="show-all-pr-link" onclick="toggleAllPrs()">Show all 3 PRs</span>
+            </div>
+
+            <div class="seg-panel" id="seg-logs" style="display:none">
+              <div style="display:flex;gap:6px;margin-bottom:12px">
+                <span class="journal-filter active" data-filter="all" onclick="setJournalFilter('all')">All</span>
+                <span class="journal-filter" data-filter="workout" onclick="setJournalFilter('workout')">Workouts</span>
+                <span class="journal-filter" data-filter="macros" onclick="setJournalFilter('macros')">Macros</span>
+                <span class="journal-filter" data-filter="health" onclick="setJournalFilter('health')">Health</span>
+              </div>
+              <div class="card journal-entry" data-type="workout" style="padding:0;overflow:hidden;margin-bottom:8px">
+                <div class="journal-head" onclick="toggleJournal(this)">
+                  <span class="meta"><b>Aug 17 · workout</b></span>
+                  <span class="journal-chev">▾</span>
+                </div>
+                <div class="journal-detail">
+                  <div class="kv"><span class="k">Back Squat</span><span class="v">5×5 @ 100 kg</span></div>
+                  <div class="kv"><span class="k">Part 2 · Metcon</span><span class="v">12 min AMRAP</span></div>
+                </div>
+              </div>
+              <div class="card journal-entry" data-type="workout" style="padding:0;overflow:hidden;margin-bottom:8px">
+                <div class="journal-head" onclick="toggleJournal(this)">
+                  <span class="meta"><b>Aug 16 · workout</b></span>
+                  <span class="journal-chev">▸</span>
+                </div>
+                <div class="journal-detail" style="display:none">
+                  <div class="kv"><span class="k">Murph</span><span class="v">42:10</span></div>
+                </div>
+              </div>
+              <div class="card journal-entry" data-type="macros" style="padding:0;overflow:hidden;margin-bottom:8px">
+                <div class="journal-head" onclick="toggleJournal(this)">
+                  <span class="meta"><b>Aug 15 · macros</b></span>
+                  <span class="journal-chev">▸</span>
+                </div>
+                <div class="journal-detail" style="display:none">
+                  <div class="kv"><span class="k">Totals</span><span class="v">2,140 cal · 142g P</span></div>
+                </div>
+              </div>
+              <div class="card journal-entry" data-type="health" style="padding:0;overflow:hidden;margin-bottom:8px">
+                <div class="journal-head" onclick="toggleJournal(this)">
+                  <span class="meta"><b>Aug 15 · sleep</b></span>
+                  <span class="journal-chev">▸</span>
+                </div>
+                <div class="journal-detail" style="display:none">
+                  <div class="kv"><span class="k">Score</span><span class="v">82 · 7h 42m</span></div>
+                </div>
+              </div>
+              <div id="journal-empty" style="display:none;padding:24px 0;text-align:center;color:var(--muted);font-size:13px;font-family:var(--font-type)">Nothing here yet</div>
+            </div>
+
+            <div class="seg-panel" id="seg-goals" style="display:none">
+              <div class="card">
+                <h4>Back Squat 150 kg</h4>
+                <div class="goal-bar"><i style="width:93%"></i></div>
+                <div class="meta">140 / 150 kg · 93% · due Sep 30</div>
+              </div>
+              <div class="card">
+                <h4>Murph sub-40:00</h4>
+                <div class="goal-bar"><i style="width:78%"></i></div>
+                <div class="meta">42:10 · closing in</div>
+              </div>
+              <div class="card">
+                <h4>5K race sub-24:00</h4>
+                <div class="goal-bar"><i class="achieved" style="width:100%"></i></div>
+                <div class="meta">23:48 · achieved ✓</div>
+              </div>
+            </div>
+
+            <div class="seg-panel" id="seg-notes" style="display:none">
+              <!-- Quick-add input bar -->
+              <div class="card" style="margin-bottom:16px">
+                <textarea id="note-draft" class="note-draft" placeholder="Add a note…" rows="2"></textarea>
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-top:10px">
+                  <span style="font-size:11px;color:var(--muted);font-weight:600">New note</span>
+                  <button class="note-add-btn" id="note-add-btn" onclick="addNote()">Add</button>
+                </div>
+              </div>
+
+              <!-- Note cards (2-line preview, expandable) -->
+              <div id="notes-list">
+                <div class="card" data-date="2026-08-21" style="margin-bottom:12px;cursor:pointer" onclick="toggleNoteCard(this.querySelector('.journal-head'))">
+                  <div class="journal-head">
+                    <span class="meta" style="color:var(--accent);font-weight:700">Aug 21, 2026</span>
+                    <span class="journal-chev">▾</span>
+                  </div>
+                  <div class="note-body">Strong back squat session today. Keep pushing 5×5 progression. Murph PR — 42:10. Excellent pacing. Consider adding an extra 400m run next week.</div>
+                </div>
+
+                <div class="card" data-date="2026-08-18" style="margin-bottom:12px;cursor:pointer" onclick="toggleNoteCard(this.querySelector('.journal-head'))">
+                  <div class="journal-head">
+                    <span class="meta" style="color:var(--accent);font-weight:700">Aug 18, 2026</span>
+                    <span class="journal-chev">▸</span>
+                  </div>
+                  <div class="note-body clamped">Deload week — reduce volume 20%. Watch left knee on box jumps; suggest step-ups if it flares up again.</div>
+                </div>
+
+                <div class="card" data-date="2026-08-12" style="margin-bottom:12px;cursor:pointer" onclick="toggleNoteCard(this.querySelector('.journal-head'))">
+                  <div class="journal-head">
+                    <span class="meta" style="color:var(--accent);font-weight:700">Aug 12, 2026</span>
+                    <span class="journal-chev">▸</span>
+                  </div>
+                  <div class="note-body clamped">Great energy in the gym. Ready to test 1RM back squat next week.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="bar visible" id="log-bar">
+          <button class="icon-btn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/></svg></button>
+          <button class="icon-btn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg></button>
+          <input placeholder="Log anything… (text, voice, or photo)" />
+          <button class="icon-btn send"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg></button>
+        </div>
+        <div class="tabs" id="tab-bar">
+          <button class="tab active" data-tab="home">Log</button>
+          <button class="tab" data-tab="query">Ask</button>
+          <button class="tab" data-tab="stats">Stats</button>
+          <button class="tab" id="tab-feed" data-tab="feed">Feed</button>
+          <button class="tab" id="tab-coach" data-tab="coach" style="display:none">Coach</button>
+        </div>
+      </div>
+
+      <!-- Macro goal editor sheet (Phase 2 demo) -->
+      <div class="settings-overlay" id="macro-goal-overlay" style="align-items:flex-end">
+        <div class="settings-sheet">
+          <div class="settings-head">
+            <span class="settings-title">Daily macro goals</span>
+            <button class="settings-close" aria-label="Close" onclick="closeMacroGoalEditor()">✕</button>
+          </div>
+          <div class="meta" style="margin-bottom:10px">Leave a field blank to skip it. Clear all to remove goals.</div>
+          <div class="card" style="margin:0 0 10px">
+            <div class="toggle-row"><span class="toggle">Calories</span><input class="code-input" value="2400" style="width:110px" /></div>
+            <div class="toggle-row"><span class="toggle">Protein (g)</span><input class="code-input" value="160" style="width:110px" /></div>
+            <div class="toggle-row"><span class="toggle">Carbs (g)</span><input class="code-input" value="250" style="width:110px" /></div>
+            <div class="toggle-row" style="margin-bottom:12px"><span class="toggle">Fat (g)</span><input class="code-input" placeholder="70" style="width:110px" /></div>
+            <button class="connect-btn" style="width:100%" onclick="saveMacroGoalsDemo()">Save goals</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="settings-overlay" id="settings-overlay">
+        <div class="settings-sheet">
+          <div class="settings-head">
+            <span class="settings-title">Account Settings</span>
+            <button class="settings-close" id="settings-close" aria-label="Close">✕</button>
+          </div>
+
+          <div class="profile">
+            <div class="settings-avatar" id="settings-avatar">A</div>
+            <div class="profile-name" id="settings-name">Demo Athlete</div>
+            <div class="meta" id="settings-email">demo@ticket.app</div>
+            <span class="pill coming" id="settings-role" style="margin-top:8px">Personal account</span>
+          </div>
+
+          <div class="card" style="margin:0 0 12px">
+            <h4>Profile photo</h4>
+            <div class="meta" style="margin-bottom:10px">Choose a photo from your device — uploaded and stored securely.</div>
+            <div class="coach-row">
+              <button class="connect-btn" style="flex:1" onclick="pickAvatar()">Upload photo</button>
+              <button class="signout-btn" style="width:auto;padding:10px 12px" onclick="removeAvatar()">Remove</button>
+            </div>
+            <div class="meta" id="avatar-msg" style="margin-top:8px;color:var(--ok)"></div>
+          </div>
+
+          <div class="card" style="margin:0 0 12px">
+            <h4>Connected Devices</h4>
+            <div class="device-row">
+              <span class="device-left"><span class="device-ic"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg></span>Apple Health</span>
+              <span class="pill coming">Coming soon</span>
+            </div>
+            <div class="device-row">
+              <span class="device-left"><span class="device-ic"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></span>Garmin</span>
+              <span class="pill coming">Coming soon</span>
+            </div>
+            <div class="device-row">
+              <span class="device-left"><span class="device-ic"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span>Whoop</span>
+              <span class="pill coming">Coming soon</span>
+            </div>
+          </div>
+
+          <div class="card" id="link-coach-card" style="margin:0 0 12px">
+            <h4>Link a coach</h4>
+            <div class="meta" style="margin-bottom:10px">Enter the code your coach shared with you.</div>
+            <div class="coach-row">
+              <input class="code-input" id="coach-code-input" placeholder="ABC123" />
+              <button class="connect-btn" onclick="connectCoach()">Connect</button>
+            </div>
+            <div class="meta" id="coach-connect-msg" style="margin-top:8px;color:var(--ok)"></div>
+          </div>
+
+          <div class="card" id="invite-card" style="margin:0 0 12px; display:none">
+            <h4>Invite a client</h4>
+            <div class="meta" style="margin-bottom:10px">Share your permanent code. Clients enter it in their settings to connect with you.</div>
+            <div class="coach-code-box">
+              <div class="coach-code" id="coach-code-value">FB-7K2Q</div>
+              <div class="meta">Permanent · never expires</div>
+            </div>
+            <button class="connect-btn" style="width:100%" onclick="copyCoachCode()">Copy code</button>
+          </div>
+
+
+          <div class="card" style="margin:0 0 12px">
+            <h4>Notifications</h4>
+            <div class="meta" style="margin-bottom:6px">Choose what Ticket pings you about — and how often.</div>
+            <div class="toggle-row">
+              <span class="device-left" style="display:flex;flex-direction:column;gap:2px">
+                <span style="font-size:13px;font-weight:600;color:var(--text)">Client check-in nudges</span>
+                <span style="font-size:11px;color:var(--muted)">A nudge when a client hasn't logged in a few days.</span>
+              </span>
+              <input type="checkbox" id="notif-nudges" checked style="width:18px;height:18px;accent-color:var(--accent);cursor:pointer" />
+            </div>
+            <div class="toggle-row" style="margin-bottom:4px">
+              <span class="device-left" style="display:flex;flex-direction:column;gap:2px">
+                <span style="font-size:13px;font-weight:600;color:var(--text)">Weekly summary</span>
+                <span style="font-size:11px;color:var(--muted)">A Sunday-morning recap of the week's training.</span>
+              </span>
+              <input type="checkbox" id="notif-weekly" checked style="width:18px;height:18px;accent-color:var(--accent);cursor:pointer" />
+            </div>
+            <div class="freq-pills">
+              <span class="freq-pill" data-freq="off" onclick="setFreq('off')">Off</span>
+              <span class="freq-pill active" data-freq="weekly" onclick="setFreq('weekly')">Weekly</span>
+              <span class="freq-pill" data-freq="daily" onclick="setFreq('daily')">Daily</span>
+            </div>
+          </div>
+
+          <div class="card" style="margin:0 0 12px">
+            <h4>Data &amp; Privacy</h4>
+
+            <div class="privacy-row">
+              <span class="privacy-label">Download my data</span>
+              <span class="privacy-sub">Complete JSON + CSV export of your logs, PRs, goals, and notes.</span>
+              <button class="connect-btn" style="width:100%;margin-top:8px" onclick="exportAccountData()">Export JSON / CSV</button>
+            </div>
+
+            <div class="privacy-row">
+              <span class="privacy-label">Health &amp; wearable consent</span>
+              <span class="privacy-sub">Required before connecting wearables. Health data is for training context only, not medical diagnosis or treatment.</span>
+              <span class="pill" id="consent-pill" data-granted="0" style="cursor:pointer;margin-top:8px;align-self:flex-start" onclick="toggleHealthConsent()">Not granted</span>
+            </div>
+
+            <div class="privacy-row">
+              <span class="privacy-label">Privacy policy</span>
+              <span class="privacy-sub">How we collect, use, and erase your data.</span>
+              <span class="meta" style="cursor:pointer;color:var(--accent);font-weight:700;margin-top:6px;align-self:flex-start" onclick="openPrivacyPolicy()">Read →</span>
+            </div>
+
+            <div class="privacy-row">
+              <span class="privacy-label">Terms of Use</span>
+              <span class="privacy-sub">The rules for using Ticket and shared coach features.</span>
+              <span class="meta" style="cursor:pointer;color:var(--accent);font-weight:700;margin-top:6px;align-self:flex-start" onclick="openTerms()">Read →</span>
+            </div>
+
+            <div class="privacy-row">
+              <span class="privacy-label">Support &amp; developer contact</span>
+              <span class="privacy-sub">Questions, safety concerns, or abuse reports.</span>
+              <span class="meta" style="cursor:pointer;color:var(--accent);font-weight:700;margin-top:6px;align-self:flex-start" onclick="openSupport()">support@ticket.app →</span>
+            </div>
+
+            <div class="privacy-row" style="border-bottom:none;padding-bottom:2px">
+              <span class="privacy-label" style="color:var(--danger)">Delete account</span>
+              <span class="privacy-sub">Permanently erase your account and all personal data.</span>
+              <button class="signout-btn" style="margin-top:10px;color:var(--danger);border-color:rgba(166,61,47,.4)" onclick="deleteAccount()">Delete account</button>
+            </div>
+          </div>
+
+          <div class="card" style="margin:0 0 12px">
+            <h4>Session</h4>
+            <div class="meta">Signed in securely — tokens rotate automatically.</div>
+          </div>
+
+          <button class="signout-btn">Sign out</button>
+        </div>
+      </div>
+
+      <div class="coach-confirm-overlay" id="coach-confirm-overlay">
+        <div class="coach-confirm-sheet">
+          <div class="settings-head">
+            <span class="settings-title">Coach connected</span>
+            <button class="settings-close" onclick="closeCoachConfirm()" aria-label="Close">✕</button>
+          </div>
+          <p style="margin:4px 0 14px;color:var(--text);font-size:13px;line-height:1.6">
+            You're now linked with <b id="coach-confirm-name">Coach Carter</b>. They can see your logs, PRs, goals, and progress.
+          </p>
+          <button class="connect-btn" style="width:100%" onclick="closeCoachConfirm()">Got it</button>
+        </div>
+      </div>
+    </div>
+    </div>
+
+    <!-- Right column -->
+    <div>
+      <div class="section">
+        <h2>Architecture</h2>
+        <div class="card">
+          <div class="kv"><span class="k">Frontend</span><span class="v">React Native (Expo) · iOS + Android</span></div>
+          <div class="kv"><span class="k">Backend</span><span class="v">Node + TypeScript · Fastify</span></div>
+          <div class="kv"><span class="k">Database</span><span class="v">PostgreSQL · Drizzle ORM</span></div>
+          <div class="kv"><span class="k">AI</span><span class="v">On-device Llama-3.2-1B for offline text parsing (llama.rn, no key needed) · BYO key (Gemini · OpenAI · Claude) for voice / image + Ask</span></div>
+          <div class="kv"><span class="k">Wearables</span><span class="v">Whoop · Garmin · Apple Health · Google Health Connect</span></div>
+          <div class="kv"><span class="k">Auth</span><span class="v">scrypt + JWT + rotating refresh + email verification</span></div>
+        </div>
+      </div>
+
+      <div class="section">
+        <h2>API surface</h2>
+        <table>
+          <tr><th>Group</th><th>Endpoints</th></tr>
+          <tr><td>Auth</td><td><code>POST /auth/signup</code> · <code>/verify</code> · <code>/resend-code</code> · <code>/login</code> · <code>/refresh</code> · <code>/logout</code> · <code>GET /me</code> · <code>PATCH /auth/profile</code> (profile fields) · <code>POST /auth/avatar</code> (multipart photo upload → Supabase Storage)</td></tr>
+          <tr><td>AI logging</td><td><code>POST /ai/log</code> (text/voice/image) · <code>/ai/confirm</code> · <code>/ai/query</code> · structured parse → foods / sets / supplements / body metrics</td></tr>
+          <tr><td>Timeline</td><td><code>GET /timeline</code> · <code>GET /timeline/:id</code></td></tr>
+          <tr><td>Workouts / Macros</td><td><code>POST /workouts</code> · <code>GET /workouts</code> · <code>POST /macros</code></td></tr>
+          <tr><td>PR intelligence</td><td><code>GET /prs</code> · <code>/progressions</code> · <code>/movements</code></td></tr>
+          <tr><td>Goals</td><td><code>POST/GET/PATCH/DELETE /goals</code> · auto-linked from logs · coach sees client goals</td></tr>
+          <tr><td>Benchmarks</td><td><code>GET /stats/benchmarks</code> · <code>/summary</code> · <code>/:benchmarkId/history</code> (best, latest, delta, trend)</td></tr>
+          <tr><td>Strength e1RM</td><td><code>GET /stats/strength</code> (Epley: weight × (1 + reps/30) — best, recent, trend per lift)</td></tr>
+          <tr><td>Account</td><td><code>GET/POST/DELETE /account/ai-key</code> (BYO AI key) · <code>DELETE /account</code> (erase all data) · <code>GET /account/export</code> + <code>/export.csv</code> · <code>PATCH /account/health-consent</code></td></tr>
+          <tr><td>Wearables</td><td><code>/wearables/:provider/connect</code> · <code>/callback</code> · <code>/sync</code> · Apple Health + Health Connect ingest</td></tr>
+          <tr><td>Coach</td><td><code>POST /coach/codes</code> (one permanent code per coach) · <code>/connect</code> (returns coach name) · <code>GET /coach/clients</code> · client <code>/overview</code> · <code>/logs</code> · PRs · goals · progressions · summary · timeline · compliance (planned vs hit)</td></tr>
+          <tr><td>Safety &amp; legal</td><td><code>POST /moderation/reports</code> · <code>POST /moderation/blocks</code> · <code>DELETE /moderation/blocks/:userId</code> · <code>GET /moderation/reports</code> (protected review queue) · Privacy Policy · Terms of Use · Support contact</td></tr>
+        </table>
+      </div>
+
+      <div class="section">
+        <h2>Run it locally</h2>
+        <div class="card note">
+          <div>1. <code>docker compose up -d</code> (in <code>api/</code>) — starts PostgreSQL</div>
+          <div>2. <code>cp .env.example .env</code> and set <code>GEMINI_API_KEY</code></div>
+          <div>3. <code>npm install</code> → <code>npm run seed</code> → <code>npm run dev</code></div>
+          <div>4. Mobile: <code>cd mobile && npm install && npx expo run:ios</code> (or <code>run:android</code>)</div>
+        </div>
+        <p class="note">The API is not running in this preview: Docker's daemon is stopped and no local Postgres is available, so the Fastify server (which seeds the DB on boot) cannot start here. The full backend is typechecked and unit-tested in this workspace.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  (function () {
+    var titles = { home: "Log", query: "Ask", stats: "Stats", feed: "Feed", coach: "Coach" };
+    var role = "athlete";
+    var feedHidden = false;
+
+    function feedVisible() { return role === "athlete" && !feedHidden; }
+
+    /* ── Tab switching ── */
+    function showTab(tab) {
+      document.querySelectorAll(".tab").forEach(function (t) { t.classList.remove("active"); });
+      document.querySelectorAll(".panel").forEach(function (p) { p.classList.remove("active"); });
+      var btn = document.querySelector('.tab[data-tab="' + tab + '"]');
+      if (btn) btn.classList.add("active");
+      document.getElementById("panel-" + tab).classList.add("active");
+      document.getElementById("screen-title").textContent = titles[tab];
+      /* Show input bar only on Log tab */
+      document.getElementById("log-bar").classList.toggle("visible", tab === "home");
+    }
+    document.querySelectorAll(".tab").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        showTab(btn.getAttribute("data-tab"));
+      });
+    });
+
+    /* ── Role switcher ── */
+    function setRole(r) {
+      role = r;
+      var isCoach = r === "coach";
+      document.getElementById("role-athlete").classList.toggle("active", !isCoach);
+      document.getElementById("role-coach").classList.toggle("active", isCoach);
+      applyAvatar();
+      document.getElementById("settings-name").textContent = isCoach ? "Coach Carter" : "Demo Athlete";
+      document.getElementById("settings-email").textContent = isCoach ? "coach@ticket.app" : "demo@ticket.app";
+      document.getElementById("settings-role").textContent = isCoach ? "Coach account" : "Personal account";
+      document.getElementById("link-coach-card").style.display = isCoach ? "none" : "block";
+      document.getElementById("invite-card").style.display = isCoach ? "block" : "none";
+      document.getElementById("tab-feed").style.display = feedVisible() ? "block" : "none";
+      document.getElementById("tab-coach").style.display = isCoach ? "block" : "none";
+      showTab(isCoach ? "coach" : "home");
+    }
+    document.getElementById("role-athlete").addEventListener("click", function () { setRole("athlete"); });
+    document.getElementById("role-coach").addEventListener("click", function () { setRole("coach"); });
+
+    /* ── Feed toggle in settings ── */
+    document.getElementById("feed-toggle").addEventListener("change", function (e) {
+      feedHidden = !e.target.checked;
+      document.getElementById("tab-feed").style.display = feedVisible() ? "block" : "none";
+      if (feedHidden && document.querySelector(".tab.active") === document.getElementById("tab-feed")) {
+        showTab("home");
+      }
+    });
+
+    /* ── Generate code button (invite card) ── */
+    var genBtn = document.getElementById("gen-code-btn");
+    if (genBtn) {
+      genBtn.addEventListener("click", function () {
+        var box = document.getElementById("coach-code-box");
+        if (box) box.style.display = "block";
+        genBtn.textContent = "Generate another";
+      });
+    }
+
+    /* ── Client card clicks → detail view ── */
+    document.querySelectorAll(".client-card[data-client]").forEach(function (card) {
+      card.addEventListener("click", function (e) {
+        /* Don't navigate if user clicked remove button */
+        if (e.target.closest(".remove-btn")) return;
+        var id = card.getAttribute("data-client");
+        var name = card.querySelector(".client-name").textContent;
+        document.getElementById("client-name").textContent = name;
+        var emails = { emma: "emma@example.com", marcus: "marcus@example.com", sofia: "sofia@example.com" };
+        document.getElementById("client-email").textContent = emails[id] || "";
+        document.querySelectorAll(".panel").forEach(function (p) { p.classList.remove("active"); });
+        document.getElementById("panel-coach-client").classList.add("active");
+        document.getElementById("screen-title").textContent = name;
+        /* Reset to overview segment */
+        document.querySelectorAll(".seg-pill").forEach(function (x) { x.classList.remove("active"); });
+        document.querySelectorAll(".seg-panel").forEach(function (x) { x.style.display = "none"; });
+        document.querySelector(".seg-pill[data-seg='overview']").classList.add("active");
+        document.getElementById("seg-overview").style.display = "block";
+      });
+    });
+
+    /* ── Also handle clicks inside client-row (chevron) ── */
+    document.querySelectorAll(".client-row[data-client]").forEach(function (row) {
+      row.addEventListener("click", function (e) {
+        e.stopPropagation();
+        var card = row.closest(".client-card");
+        if (card) card.click();
+      });
+    });
+
+    /* ── Back from client detail ── */
+    document.getElementById("client-back").addEventListener("click", function () {
+      document.querySelectorAll(".panel").forEach(function (p) { p.classList.remove("active"); });
+      document.getElementById("panel-coach").classList.add("active");
+      document.getElementById("screen-title").textContent = "Coach";
+    });
+
+    /* ── Client detail segment pills ── */
+    document.querySelectorAll(".seg-pill").forEach(function (p) {
+      p.addEventListener("click", function () {
+        document.querySelectorAll(".seg-pill").forEach(function (x) { x.classList.remove("active"); });
+        document.querySelectorAll(".seg-panel").forEach(function (x) { x.style.display = "none"; });
+        p.classList.add("active");
+        document.getElementById("seg-" + p.getAttribute("data-seg")).style.display = "block";
+      });
+    });
+
+    /* ── Stats filter pills ── */
+    document.querySelectorAll(".stat-filter").forEach(function (f) {
+      f.addEventListener("click", function () {
+        document.querySelectorAll(".stat-filter").forEach(function (x) { x.classList.remove("active"); });
+        f.classList.add("active");
+        var filter = f.getAttribute("data-filter");
+        var training = document.getElementById("stats-training");
+        var vitality = document.getElementById("stats-vitality");
+        if (filter === "vitality") {
+          training.style.display = "none";
+          vitality.style.display = "block";
+        } else {
+          training.style.display = "block";
+          vitality.style.display = "none";
+          document.querySelectorAll("#stats-training [data-cat]").forEach(function (el) {
+            var cat = el.getAttribute("data-cat");
+            var show = filter === "all"
+              ? true
+              : (filter === "lifts" ? (cat === "lift" || cat === "both") : (cat === "wod" || cat === "both"));
+            el.style.display = show ? "" : "none";
+          });
+        }
+      });
+    });
+
+    /* ── Ask tab suggestion chips → populate query input ── */
+    document.querySelectorAll("#panel-query .chip").forEach(function (chip) {
+      chip.addEventListener("click", function () {
+        var text = chip.textContent.trim();
+        var input = document.querySelector("#panel-query .query-bar input");
+        if (input) input.value = text;
+      });
+    });
+
+    /* ── Ask tab: route a question to a data-backed answer ── */
+    function routeAsk(q) {
+      var s = q.toLowerCase();
+      var A = function (body) { return '<div style="font-size:12px;color:var(--accent);font-weight:700;margin-bottom:4px;font-family:var(--font-type)">✦ Answered from your logs</div><div style="font-size:13px;line-height:1.6">' + body + '</div>'; };
+      if (/sleep|bed|rested|rest/.test(s)) return A('Your sleep has been trending up — great work. You averaged <b>7h 32m</b> over the last 3 days (7h 02m → 7h 40m → 7h 54m).');
+      if (/recover|hrv|readiness|strain/.test(s)) return A('HRV readiness is <b>85%</b> today, up from 78% earlier this week. Recovery is trending in the right direction.');
+      if (/macro|nutrition|calorie|protein|carb|fat|food/.test(s)) return A('Your 3-day macro average is <b>P 180g · C 250g · F 65g</b> (~2,305 kcal). Protein is right on target.');
+      if (/back squat|squat/.test(s)) return A('Your best back squat is <b>140 kg</b> (set Aug 16) across 9 attempts. e1RM is <b>157 kg</b>. The 150 kg goal is 93% complete — on track for Sep 30.');
+      if (/murph/.test(s)) return A('Your best Murph is <b>42:10</b> (Aug 14), 1:24 faster than your previous attempt. Goal is sub-40:00 — 78% there.');
+      if (/fran/.test(s)) return A('Your best Fran is <b>3:58</b>; most recent 4:12 across 4 attempts.');
+      if (/deadlift/.test(s)) return A('Your Deadlift e1RM is <b>205 kg</b> (recent 198 kg) across 12 sets.');
+      if (/clean|jerk/.test(s)) return A('Your best Clean & Jerk is <b>100 kg</b> (set Aug 2).');
+      if (/pr|personal record|record|best/.test(s)) return A('Recent PRs: <b>Back Squat 140 kg</b> (Aug 16), <b>Murph 42:10</b> (Aug 14), <b>Clean & Jerk 100 kg</b> (Aug 2).');
+      if (/goal|target/.test(s)) return A('Active goals: Back Squat 150 kg (93%), Murph sub-40:00 (78%). Achieved: 5K sub-24:00 (23:48).');
+      if (/strength|strong|e1rm|1rm/.test(s)) return A('Strength is trending up. Back Squat e1RM <b>157 kg</b>, Deadlift e1RM <b>205 kg</b> — both at recent highs.');
+      if (/workout|training|week|logged|wod/.test(s)) return A('This week you logged: Back Squat 5×5, Murph (42:10 PR), and a 12-min AMRAP metcon.');
+      return A('I can only answer from your logged data. Try asking about <b>sleep</b>, <b>recovery</b>, <b>macros</b>, a specific <b>lift</b>, or your <b>goals</b>.');
+    }
+    function showAskAnswer(html) {
+      var existing = document.getElementById("ask-answer");
+      if (existing) existing.remove();
+      var card = document.createElement("div");
+      card.id = "ask-answer";
+      card.className = "card";
+      card.style.borderLeft = "none";
+      card.style.background = "rgba(188,107,79,.05)";
+      card.innerHTML = html;
+      var chips = document.querySelector("#panel-query .chips");
+      chips.parentNode.insertBefore(card, chips.nextSibling);
+    }
+    var askBtn = document.querySelector("#panel-query .ask-btn");
+    if (askBtn) {
+      askBtn.addEventListener("click", function () {
+        var input = document.querySelector("#panel-query .query-bar input");
+        var val = input ? input.value.trim() : "";
+        if (!val) return;
+        showAskAnswer(routeAsk(val));
+      });
+    }
+    /* Quick-prompt chips run the same router */
+    document.querySelectorAll("#panel-query .chip").forEach(function (chip) {
+      chip.addEventListener("click", function () {
+        var input = document.querySelector("#panel-query .query-bar input");
+        var text = chip.textContent.replace(/\s+/g, " ").trim();
+        if (input) input.value = text;
+        showAskAnswer(routeAsk(text));
+      });
+    });
+
+    /* ── Coach search: filter client cards ── */
+    var coachSearch = document.getElementById("coach-search");
+    if (coachSearch) {
+      coachSearch.addEventListener("input", function () {
+        var q = coachSearch.value.toLowerCase().trim();
+        document.querySelectorAll(".client-card[data-client]").forEach(function (card) {
+          var name = card.querySelector(".client-name").textContent.toLowerCase();
+          card.style.display = (!q || name.indexOf(q) !== -1) ? "" : "none";
+        });
+      });
+    }
+    /* ── Quick-access pills → navigate to client ── */
+    document.querySelectorAll("#panel-coach .chip-sm").forEach(function (pill) {
+      pill.addEventListener("click", function () {
+        var name = pill.textContent.trim();
+        var map = { emma: "Emma K.", marcus: "Marcus T.", sofia: "Sofia R." };
+        var clients = document.querySelectorAll(".client-card[data-client]");
+        clients.forEach(function (card) {
+          var cn = card.querySelector(".client-name").textContent;
+          if (cn.indexOf(name) !== -1 || name.indexOf(cn.split(" ")[0]) !== -1) card.click();
+        });
+      });
+    });
+
+    /* ── Archived section accordion ── */
+    var archHeader = document.getElementById("archived-header");
+    var archList = document.getElementById("archived-list");
+    var archChevron = document.getElementById("arch-chevron");
+    if (archHeader && archList) {
+      archHeader.addEventListener("click", function () {
+        var open = archList.style.display === "block";
+        archList.style.display = open ? "none" : "block";
+        if (archChevron) archChevron.textContent = open ? "\u203A" : "\u2039";
+      });
+    }
+    /* Archived client items → detail view */
+    document.querySelectorAll("#archived-list [data-client]").forEach(function (item) {
+      item.addEventListener("click", function () {
+        var name = item.querySelector("div > div").textContent;
+        document.getElementById("client-name").textContent = name;
+        document.getElementById("client-email").textContent = name.toLowerCase().replace(/\s+/g, ".") + "@example.com";
+        document.querySelectorAll(".panel").forEach(function (p) { p.classList.remove("active"); });
+        document.getElementById("panel-coach-client").classList.add("active");
+        document.getElementById("screen-title").textContent = name;
+        /* Reset segments */
+        document.querySelectorAll(".seg-pill").forEach(function (x) { x.classList.remove("active"); });
+        document.querySelectorAll(".seg-panel").forEach(function (x) { x.style.display = "none"; });
+        document.querySelector(".seg-pill[data-seg='overview']").classList.add("active");
+        document.getElementById("seg-overview").style.display = "block";
+      });
+    });
+
+    /* ── Account settings overlay ── */
+    var avatarBtn = document.getElementById("avatar-btn");
+    var overlay = document.getElementById("settings-overlay");
+    var closeBtn = document.getElementById("settings-close");
+    if (avatarBtn && overlay && closeBtn) {
+      avatarBtn.addEventListener("click", function (e) {
+        e.stopPropagation();
+        overlay.classList.add("open");
+      });
+      closeBtn.addEventListener("click", function () {
+        overlay.classList.remove("open");
+      });
+      overlay.addEventListener("click", function (e) {
+        if (e.target === overlay) overlay.classList.remove("open");
+      });
+    }
+
+    /* ── Log input: simulated send ── */
+    var logSend = document.querySelector("#log-bar .send");
+    var logInput = document.querySelector("#log-bar input");
+    if (logSend && logInput) {
+      logSend.addEventListener("click", function () {
+        var val = logInput.value.trim();
+        if (!val) return;
+        var feed = document.querySelector("#panel-home .feed");
+        var entry = document.createElement("div");
+        entry.className = "entry";
+        entry.innerHTML = '<div class="raw-line">' + val + '</div>' +
+          '<div class="note-block"><div class="note-label-row"><span class="note-label">noted for you</span></div>' +
+          '<div class="note-body">Logged: \"' + val + '\" — structured entry saved to timeline.</div></div>';
+        feed.insertBefore(entry, feed.firstChild);
+        logInput.value = "";
+      });
+      logInput.addEventListener("keydown", function (e) {
+        if (e.key === "Enter") logSend.click();
+      });
+    }
+  })();
+
+  /* Global helpers for inline onclick handlers (journal + danger zone) */
+  function toggleJournal(el) {
+    var d = el.nextElementSibling;
+    var open = d.style.display === "none";
+    d.style.display = open ? "block" : "none";
+    el.querySelector(".journal-chev").textContent = open ? "▾" : "▸";
+  }
+  function toggleNoteCard(el) {
+    var body = el.nextElementSibling;
+    if (!body) return;
+    var isClamped = body.classList.contains("clamped");
+    body.classList.toggle("clamped", !isClamped);
+    el.querySelector(".journal-chev").textContent = isClamped ? "▾" : "▸";
+  }
+  function toggleDanger() {
+    var b = document.getElementById("danger-body");
+    var open = b.style.display === "block";
+    b.style.display = open ? "none" : "block";
+    document.getElementById("danger-chev").textContent = open ? "›" : "‹";
+  }
+  function toggleDangerPicker() {
+    var l = document.getElementById("danger-picker-list");
+    var open = l.style.display === "block";
+    l.style.display = open ? "none" : "block";
+    document.getElementById("danger-picker-chev").textContent = open ? "▾" : "▴";
+  }
+  /* ── Coach roster data model + live re-render ── */
+  var coachClients = [
+    { id: "emma", name: "Emma K.", email: "emma@example.com", prs: 3, goals: 2, last: "Logged 2h ago", inactive: false, status: "active" },
+    { id: "marcus", name: "Marcus T.", email: "marcus@example.com", prs: 5, goals: 1, last: "Logged yesterday", inactive: false, status: "active" },
+    { id: "sofia", name: "Sofia R.", email: "sofia@example.com", prs: 1, goals: 0, last: "No log in 5 days · inactive", inactive: true, status: "active" },
+    { id: "jake", name: "Jake W.", email: "jake@example.com", prs: 0, goals: 0, last: "Paused", inactive: false, status: "paused" }
+  ];
+  var manageClientId = null;
+
+  function openClient(id) {
+    var c = coachClients.find(function (x) { return x.id === id; });
+    if (!c) return;
+    document.getElementById("client-name").textContent = c.name;
+    document.getElementById("client-email").textContent = c.email;
+    var badge = document.getElementById("client-detail-status");
+    if (badge) {
+      badge.textContent = c.status;
+      var isActive = c.status === "active";
+      badge.style.color = isActive ? "var(--ok)" : "var(--danger)";
+      badge.style.borderColor = isActive ? "var(--ok)" : "var(--danger)";
+    }
+    document.querySelectorAll(".panel").forEach(function (p) { p.classList.remove("active"); });
+    document.getElementById("panel-coach-client").classList.add("active");
+    document.getElementById("screen-title").textContent = c.name;
+    document.querySelectorAll(".seg-pill").forEach(function (x) { x.classList.remove("active"); });
+    document.querySelectorAll(".seg-panel").forEach(function (x) { x.style.display = "none"; });
+    document.querySelector(".seg-pill[data-seg='overview']").classList.add("active");
+    document.getElementById("seg-overview").style.display = "block";
+  }
+
+  function coachClientCard(c) {
+    var cls = c.inactive ? "client-card inactive" : "client-card";
+    return '<div class="' + cls + '" data-client="' + c.id + '" onclick="openClient(\'' + c.id + '\')">' +
+      '<div class="client-row">' +
+        '<div>' +
+          '<div class="client-name">' + c.name + '</div>' +
+          '<div class="client-activity">' + c.last + '</div>' +
+        '</div>' +
+        '<span class="chev-ico">›</span>' +
+      '</div>' +
+      '<div class="client-chips"><span class="chip-sm">' + c.prs + ' PRs</span><span class="chip-sm">' + c.goals + ' goals</span></div>' +
+    '</div>';
+  }
+
+  function archivedClientRow(c) {
+    var label = c.status === "paused" ? "paused" : "archived";
+    return '<div data-client="' + c.id + '" onclick="openClient(\'' + c.id + '\')" style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);cursor:pointer;transition:opacity .15s">' +
+      '<div>' +
+        '<div style="font-size:13px;font-weight:600;color:var(--text);font-family:var(--font-type)">' + c.name + '</div>' +
+        '<div style="font-size:11px;color:var(--muted)">' + label + '</div>' +
+      '</div>' +
+      '<span style="color:var(--muted);font-size:14px">›</span>' +
+    '</div>';
+  }
+
+  function renderCoachRoster() {
+    var actives = coachClients.filter(function (c) { return c.status === "active"; });
+    var others = coachClients.filter(function (c) { return c.status !== "active"; });
+
+    document.getElementById("active-clients-list").innerHTML = actives.map(coachClientCard).join("") ||
+      '<div class="card"><div class="meta">No active clients.</div></div>';
+
+    document.getElementById("recent-pills").innerHTML = actives.slice(0, 3).map(function (c) {
+      return '<span class="chip-sm" style="cursor:pointer" onclick="openClient(\'' + c.id + '\')">' + c.name.split(" ")[0] + '</span>';
+    }).join("");
+
+    document.getElementById("archived-list").innerHTML = others.map(archivedClientRow).join("");
+    document.getElementById("archived-count").textContent = String(others.length);
+    document.getElementById("archived-header").style.display = others.length ? "flex" : "none";
+
+    document.getElementById("danger-picker-list").innerHTML = coachClients.map(function (c) {
+      var check = c.id === manageClientId ? '<span style="color:var(--muted);font-size:13px">✓</span>' : '';
+      return '<div class="danger-picker-item" onclick="selectManageClient(\'' + c.id + '\')">' +
+        '<div><div style="font-size:13px;font-weight:600;color:var(--text);font-family:var(--font-type)">' + c.name + '</div>' +
+        '<div style="font-size:11px;color:var(--muted)">' + c.status + '</div></div>' + check + '</div>';
+    }).join("");
+
+    if (manageClientId) {
+      var sel = coachClients.find(function (c) { return c.id === manageClientId; });
+      if (sel) {
+        document.getElementById("danger-picker-label").textContent = sel.name;
+        document.getElementById("danger-picker-label").style.color = "var(--text)";
+        document.getElementById("danger-manage-name").textContent = "Remove " + sel.name + " permanently";
+        document.querySelectorAll(".danger-status-pill").forEach(function (p) {
+          p.classList.toggle("active", p.getAttribute("data-status") === sel.status);
+        });
+      }
+    }
+  }
+
+  function selectManageClient(id) {
+    manageClientId = id;
+    var c = coachClients.find(function (x) { return x.id === id; });
+    if (!c) return;
+    document.getElementById("danger-picker-label").textContent = c.name;
+    document.getElementById("danger-picker-label").style.color = "var(--text)";
+    document.getElementById("danger-picker-list").style.display = "none";
+    document.getElementById("danger-picker-chev").textContent = "▾";
+    document.getElementById("danger-actions").style.display = "flex";
+    document.getElementById("danger-manage-name").textContent = "Remove " + c.name + " permanently";
+    document.querySelectorAll(".danger-status-pill").forEach(function (p) {
+      p.classList.toggle("active", p.getAttribute("data-status") === c.status);
+    });
+    renderCoachRoster();
+  }
+
+  function setManageStatus(el) {
+    var status = el.getAttribute("data-status");
+    if (!manageClientId) return;
+    var c = coachClients.find(function (x) { return x.id === manageClientId; });
+    if (!c) return;
+    c.status = status;
+    renderCoachRoster();
+    /* Auto-expand the archived section so the move is immediately visible */
+    if (status !== "active") {
+      document.getElementById("archived-list").style.display = "block";
+      document.getElementById("arch-chevron").textContent = "‹";
+    }
+  }
+
+  function confirmRemoveClient() {
+    if (!manageClientId) return;
+    var c = coachClients.find(function (x) { return x.id === manageClientId; });
+    if (!c) return;
+    var ok = confirm("Remove " + c.name + " permanently?\n\nThis severs your coaching link and can't be undone. The client keeps their own account.");
+    if (ok) {
+      coachClients = coachClients.filter(function (x) { return x.id !== manageClientId; });
+      manageClientId = null;
+      document.getElementById("danger-actions").style.display = "none";
+      document.getElementById("danger-picker-label").textContent = "Select client to manage…";
+      document.getElementById("danger-picker-label").style.color = "var(--muted)";
+      renderCoachRoster();
+    }
+  }
+
+  /* ── Account: data export, health consent, deletion (privacy compliance) ── */
+  function exportAccountData() {
+    var status = document.createElement("div");
+    status.className = "meta";
+    status.style.marginTop = "8px";
+    status.style.color = "var(--ok)";
+    status.textContent = "✓ Export ready — ticket-export.json + .csv saved to device storage.";
+    var sheet = document.querySelector(".settings-sheet");
+    sheet.appendChild(status);
+    setTimeout(function () { status.remove(); }, 3200);
+  }
+
+  function toggleHealthConsent() {
+    var pill = document.getElementById("consent-pill");
+    var granted = pill.getAttribute("data-granted") === "1";
+    pill.setAttribute("data-granted", granted ? "0" : "1");
+    pill.textContent = granted ? "Not granted" : "Granted ✓";
+    pill.style.color = granted ? "" : "var(--ok)";
+  }
+
+  function openPrivacyPolicy() {
+    alert("Privacy policy\n\nTicket's hosted privacy policy would open here.\n\nWe only collect the health & fitness data you choose to log or connect, and you can export or erase it at any time.");
+  }
+
+  function openTerms() {
+    alert("Terms of Use\n\nTicket's terms explain acceptable use, coach/client sharing, account deletion, and health-data limitations.\n\nLaunch reminder: replace the example hosted URL before submitting to the App Store.");
+  }
+
+  function openSupport() {
+    alert("Support\n\nsupport@ticket.app\n\nUse this contact for account, safety, privacy, or abuse-report questions.");
+  }
+
+  function reportClient() {
+    var name = document.getElementById("client-name").textContent;
+    var reason = prompt("Why are you reporting " + name + "?", "");
+    if (reason && reason.trim()) alert("Report submitted for review. Thank you for helping keep Ticket safe.");
+  }
+
+  function blockClient() {
+    var name = document.getElementById("client-name").textContent;
+    if (confirm("Block " + name + "? They will be removed from shared coach/client views.")) {
+      alert(name + " is blocked and hidden from shared views.");
+    }
+  }
+
+  function deleteAccount() {
+    var ok = confirm("Delete your account permanently?\n\nThis erases your profile, training logs, macros, PRs, goals, and all personal data. This cannot be undone.");
+    if (ok) {
+      var overlay = document.getElementById("settings-overlay");
+      overlay.classList.remove("open");
+      alert("Account deleted — all data wiped. You'll be returned to the sign-up screen.");
+    }
+  }
+
+  /* ── Coach connect: confirmation popup with the coach's name ── */
+  function connectCoach() {
+    var code = document.getElementById("coach-code-input").value.trim().toUpperCase();
+    var msg = document.getElementById("coach-connect-msg");
+    if (!code) {
+      msg.style.color = "var(--danger)";
+      msg.textContent = "Enter a coach code.";
+      return;
+    }
+    var coachName = "Coach Carter";
+    document.getElementById("coach-confirm-name").textContent = coachName;
+    document.getElementById("coach-confirm-overlay").classList.add("open");
+    msg.style.color = "var(--ok)";
+    msg.textContent = "Connected to " + coachName + "!";
+    document.getElementById("coach-code-input").value = "";
+  }
+
+  function closeCoachConfirm() {
+    document.getElementById("coach-confirm-overlay").classList.remove("open");
+  }
+
+  /* ── Permanent coach code: copy to clipboard ── */
+  function copyCoachCode() {
+    var code = document.getElementById("coach-code-value").textContent.trim();
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(code).then(function () {
+        alert("Code copied: " + code);
+      });
+    } else {
+      alert("Your permanent code: " + code);
+    }
+  }
+
+  /* ── Profile photo URL ── */
+  var avatarImgUrl = null;
+  function applyAvatar() {
+    var isCoach = document.getElementById("role-coach").classList.contains("active");
+    var letter = isCoach ? "C" : "A";
+    var header = document.getElementById("avatar-btn");
+    var settings = document.getElementById("settings-avatar");
+    if (avatarImgUrl) {
+      header.textContent = "";
+      settings.textContent = "";
+      header.style.backgroundImage = "url('" + avatarImgUrl + "')";
+      header.style.backgroundSize = "cover";
+      header.style.backgroundPosition = "center";
+      settings.style.backgroundImage = "url('" + avatarImgUrl + "')";
+      settings.style.backgroundSize = "cover";
+      settings.style.backgroundPosition = "center";
+    } else {
+      header.textContent = letter;
+      settings.textContent = letter;
+      header.style.backgroundImage = "";
+      header.style.backgroundSize = "";
+      header.style.backgroundPosition = "";
+      settings.style.backgroundImage = "";
+      settings.style.backgroundSize = "";
+      settings.style.backgroundPosition = "";
+    }
+  }
+
+  function pickAvatar() {
+    // Simulates the native image picker + POST /auth/avatar multipart upload.
+    var svg = "<svg xmlns='http://www.w3.org/2000/svg' width='150' height='150'>" +
+      "<rect width='150' height='150' fill='#5B3657'/>" +
+      "<circle cx='75' cy='58' r='28' fill='#FC7351'/>" +
+      "<path d='M18 142 Q75 88 132 142 Z' fill='#C2435F'/>" +
+      "</svg>";
+    avatarImgUrl = "data:image/svg+xml;base64," + btoa(svg);
+    applyAvatar();
+    var msg = document.getElementById("avatar-msg");
+    msg.style.color = "var(--ok)";
+    msg.textContent = "Photo uploaded ✓";
+  }
+
+  function removeAvatar() {
+    avatarImgUrl = null;
+    applyAvatar();
+    var msg = document.getElementById("avatar-msg");
+    msg.style.color = "var(--ok)";
+    msg.textContent = "Profile photo removed.";
+  }
+
+  /* Initial render of the coach roster */
+  renderCoachRoster();
+
+  /* ── Client detail: segment switching + journal filters + notes ── */
+  function showSeg(seg) {
+    document.querySelectorAll(".seg-pill").forEach(function (x) { x.classList.remove("active"); });
+    document.querySelectorAll(".seg-panel").forEach(function (x) { x.style.display = "none"; });
+    var pill = document.querySelector('.seg-pill[data-seg="' + seg + '"]');
+    if (pill) pill.classList.add("active");
+    var panel = document.getElementById("seg-" + seg);
+    if (panel) panel.style.display = "block";
+  }
+
+  function setJournalFilter(filter) {
+    document.querySelectorAll(".journal-filter").forEach(function (p) {
+      p.classList.toggle("active", p.getAttribute("data-filter") === filter);
+    });
+    var any = false;
+    document.querySelectorAll("#seg-logs .journal-entry").forEach(function (entry) {
+      var type = entry.getAttribute("data-type");
+      var show = filter === "all" || type === filter;
+      entry.style.display = show ? "" : "none";
+      if (show) any = true;
+    });
+    document.getElementById("journal-empty").style.display = any ? "none" : "block";
+  }
+
+  function goToJournal(filter) {
+    showSeg("logs");
+    setJournalFilter(filter);
+  }
+
+  function toggleAllPrs() {
+    var extra = document.getElementById("extra-prs");
+    var link = document.getElementById("show-all-pr-link");
+    var open = extra.style.display === "block";
+    extra.style.display = open ? "none" : "block";
+    link.textContent = open ? "Show all 3 PRs" : "Show fewer";
+  }
+
+  function escapeHtml(s) {
+    return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+
+  function addNote() {
+    var draft = document.getElementById("note-draft");
+    var text = (draft.value || "").trim();
+    if (!text) return;
+    var list = document.getElementById("notes-list");
+    var now = new Date();
+    var todayISO = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0") + "-" + String(now.getDate()).padStart(2, "0");
+    var label = now.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+
+    /* One note per day: merge into today's card if it already exists */
+    var existing = list.querySelector('[data-date="' + todayISO + '"]');
+    if (existing) {
+      var body = existing.querySelector(".note-body");
+      if (body) {
+        body.classList.remove("clamped");
+        body.innerHTML = body.innerHTML + "<br><br>" + escapeHtml(text);
+      }
+      var chev = existing.querySelector(".journal-chev");
+      if (chev) chev.textContent = "▾";
+      draft.value = "";
+      return;
+    }
+
+    var card = document.createElement("div");
+    card.className = "card";
+    card.style.marginBottom = "12px";
+    card.style.cursor = "pointer";
+    card.setAttribute("data-date", todayISO);
+    card.onclick = function () { toggleNoteCard(card.querySelector(".journal-head")); };
+    card.innerHTML =
+      '<div class="journal-head">' +
+        '<span class="meta" style="color:var(--accent);font-weight:700">' + label + '</span>' +
+        '<span class="journal-chev">▾</span>' +
+      '</div>' +
+      '<div class="note-body">' + escapeHtml(text) + '</div>';
+    list.insertBefore(card, list.firstChild);
+    draft.value = "";
+  }
+
+  function toggleManageDash() {
+    var list = document.getElementById("manage-dash-list");
+    var open = list.style.display === "flex";
+    list.style.display = open ? "none" : "flex";
+    document.getElementById("manage-dash-chev").textContent = open ? "›" : "‹";
+  }
+
+  function toggleVit(el) {
+    var cat = el.getAttribute("data-vit");
+    var card = document.querySelector('#stats-vitality [data-vitality="' + cat + '"]');
+    var on = el.classList.toggle("vit-on");
+    if (card) card.style.display = on ? "" : "none";
+    var eye = el.querySelector(".vit-eye");
+    if (eye) {
+      eye.textContent = on ? "●" : "○";
+      eye.style.color = on ? "var(--accent)" : "var(--muted)";
+    }
+    el.style.opacity = on ? "1" : "0.55";
+  }
+
+  function toggleManageNav() {
+    var list = document.getElementById("manage-nav-list");
+    var open = list.style.display === "flex";
+    list.style.display = open ? "none" : "flex";
+    document.getElementById("manage-nav-chev").textContent = open ? "›" : "‹";
+  }
+
+
+  /* ── Phase 1-4 mock additions ── */
+
+  /* Workout thread history screen (demo) */
+  function openThreadDemo() {
+    var prev = document.querySelector(".panel.active");
+    if (prev) prev.classList.remove("active");
+    document.getElementById("panel-thread").classList.add("active");
+    document.getElementById("screen-title").textContent = "Workout history";
+    showLogBar(false);
+  }
+  function closeThreadDemo() {
+    document.getElementById("panel-thread").classList.remove("active");
+    document.getElementById("panel-home").classList.add("active");
+    document.getElementById("screen-title").textContent = "Log";
+    showLogBar(true);
+    document.querySelectorAll(".tab").forEach(function (t) { t.classList.toggle("active", t.getAttribute("data-tab") === "home"); });
+  }
+  function showLogBar(visible) {
+    document.getElementById("log-bar").classList.toggle("visible", visible);
+  }
+
+  /* Macro goal editor sheet (demo) */
+  function openMacroGoalEditor() {
+    document.getElementById("macro-goal-overlay").classList.add("open");
+  }
+  function closeMacroGoalEditor() {
+    document.getElementById("macro-goal-overlay").classList.remove("open");
+  }
+  function saveMacroGoalsDemo() {
+    closeMacroGoalEditor();
+    var card = document.querySelector('#stats-vitality [data-vitality="macros"] .goal-edit-btn');
+    if (card) card.textContent = "Edit goal";
+  }
+
+  /* Notification frequency pills (demo) */
+  function setFreq(f) {
+    document.querySelectorAll(".freq-pill").forEach(function (p) {
+      p.classList.toggle("active", p.getAttribute("data-freq") === f);
+    });
+  }
+</script>
+</body>
+</html>

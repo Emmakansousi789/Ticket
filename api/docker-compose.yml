@@ -1,0 +1,19 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: freebuff
+      POSTGRES_PASSWORD: freebuff
+      POSTGRES_DB: freebuff
+    ports:
+      - "5432:5432"
+    volumes:
+      - freebuff_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U freebuff"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  freebuff_pgdata:

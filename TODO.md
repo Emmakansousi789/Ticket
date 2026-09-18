@@ -1,0 +1,101 @@
+# App Store / Google Play release readiness
+
+**Current status: NOT READY TO SUBMIT.** The application code and Metro bundle checks are in place, but release signing, production configuration, store metadata, native health testing, and final legal assets are still required. This section is the finish-line checklist; it is not a substitute for App Store Connect or Play Console policy review.
+
+## Code / Production Blockers
+
+- [x] Real push delivery (Expo Push): `expo-server-sdk` installed, `push_tokens` table (migration `0019`) + `POST /account/push-token` and `DELETE /account/push-token` endpoints, real `sendPush` via Expo's API (batched, receipt-checked, invalid-token cleanup), and mobile token registration wired into `RootNavigator` on permission grant. Covered by 8 new API tests (157 API total). **Sending live notifications requires an Expo project ID + access token in env — see item below.**
+- [x] Stress card in Vitality: Garmin stress entries now parse through `fromTimeline` (score-only entries included), `StressCard` renders alongside sleep/HRV/macros/mood with sparkline, and stress participates in DailySummary dips. Covered by 4 new mobile tests (69 mobile total).
+- [x] Recovery trend + e1RM charts: `fromTimeline` no longer drops score-only recovery entries (Whoop shape) — `hrvMs` is nullable and `summarizeHrv` handles null HRV; `LiftTrendChart` renders `/stats/strength` e1RM progression in the Lifts filter with the shared TrendChart style.
+- [x] Equipment-change PR flag: `progression_events` gained `kind` + `detail` columns (migration `0020`); the PR engine extracts height tokens ("box jump 20in" → 24in") from raw movement text and records an `equipment_change` event when the height strictly increases. Surfaced in `/progressions` and the Stats upgrades list. Covered by 3 new tests.
+
+- [x] Visual restyle to soft terracotta (Journal aesthetic, this pass): accent moved `#C0533A` → muted `#BC6B4F` across theme + preview mock; removed all 3px left accent bars (Feed entries, AI notes, Log chat, Ask answer card — now soft tint blocks); hard-bordered cards (client cards, ConnectWatchCard, WelcomeCard) switched to shadow cards; inactive client card softened to muted background. Verified: Prettier, typecheck, 63/63 mobile tests, live preview screenshots of every tab.
+- [x] Notification preferences (Phase 4): `notification_prefs` JSONB on users (migration `0018`), `GET/PATCH /account/notification-prefs` with partial-patch merge onto defaults, and a "Notifications" card in Account Settings (check-in nudges toggle, weekly summary toggle, Off/Weekly/Daily frequency pills). Both client schedulers (`scheduleCoachNudges`, `scheduleWeeklySummary`) are gated by these prefs — frequency "off" silences everything. 9 new API tests; 149 API + 63 mobile passing.
+- [x] Workout threading (Phase 3): new `workout_threads` table + `workouts.thread_id` (migration `0017`), signature-based fuzzy matching in `api/src/services/workoutThreads.ts` (movements + rep structure matched; weight/time/equipment deltas are variations of the same thread), `GET /workouts/threads/:threadId`, new `WorkoutThreadScreen`, and "History of this workout" links on Feed and client-journal workout cards. Covered by 8 pure-function matching tests; 140 API + 63 mobile tests passing.
+- [x] Daily macro goals (Phase 2 of the journal overhaul): `macro_goals` JSONB column on users (migration `0016_macro_goals_mood.sql`), `PATCH /auth/profile` accepts them, MacrosCard shows "vs. goal" progress bars, DailySummary shows "cal vs goal" readout, and a "Set goal" editor sheet lives in Stats → Vitality. Verified by 132 API + 63 mobile tests passing.
+- [x] Mood/energy parsing (Phase 2): both structured parsers detect mood statements on a keyword scale, `saveNote` persists a chartable `mood` timeline entry, MoodCard + mood dips render in Vitality and the daily summary. Covered by parser and dips tests.
+- [ ] Create and verify signed iOS and Android release builds. `npm run bundle` only validates Metro exports; it is not an IPA/AAB build.
+- [ ] Add EAS build profiles (`eas.json`) or document equivalent Xcode/Gradle release signing, including iOS provisioning and the Android upload keystore.
+- [ ] Test `react-native-health`, Health Connect, `llama.rn`, notifications, biometrics, image upload, and offline queues on physical devices.
+- [x] ~~Run every migration and seed against the final production/staging database~~ **Migrations 0001–0018 verified against a live database** (local Docker Postgres, 2026-09-17): all applied cleanly, seed works, and the Phase 1–4 paths were exercised end-to-end via the running API (macro goals PATCH/GET round-trip, mood entry persisted from saveNote, workout threading matched same-structure sessions into one thread + thread history endpoint, notification prefs merge semantics + validation). Production DB verification with the user's Supabase credentials still pending — the configured DATABASE_URL tenant remains invalid.
+- [ ] Activate production email — **code is fully ready, you need a Resend account**. Steps: sign up at resend.com → API Keys → create a key → Domains → verify your domain (add DNS records) → set 3 env vars in production: `EMAIL_PROVIDER=resend`, `RESEND_API_KEY=re_...`, `EMAIL_FROM=Ticket <no-reply@yourdomain.com>`. Full instructions in `docs/EMAIL_SETUP.md`. Test with `npx tsx scripts/test-email.ts you@email.com`. (`console` mode is dev-only.)
+- [ ] Provide a real per-user AI provider key for an end-to-end cloud AI trace. Without one, `/ai/query` correctly returns `NO_AI_KEY`; no server-key fallback is used.
+- [ ] Configure Supabase Storage and verify avatar-object deletion when an account is deleted. **Code path is now implemented:** account deletion removes `<userId>.jpg` from the configured bucket before deleting the user and fails clearly if storage is misconfigured. External bucket setup and production verification remain required.
+- [ ] Connect moderation reports to a monitored queue with an owner, response process, and account-suspension procedure.
+- [x] Replace the explicit “Feed coming soon” screen with a complete feed experience — done: Feed is now a real cross-day activity timeline with category filters (training / nutrition / recovery), collapsible day sections, and skeleton loading. It can also be hidden entirely via Account → Manage Navigation.
+- [ ] Verify production backups, monitoring, CORS, rate limits, error reporting, and secret management.
+- [ ] Finish the FreeBuff → Ticket rename internals: write a forward migration renaming the `freebuff_user_id()` / `freebuff_can_view()` RLS helpers (migrations/0003_rls.sql) to `ticket_*`, and optionally rename the docker-compose Postgres credentials/volume (requires DB recreation). Internal-only names — no user impact; the crypto AAD in `api/src/lib/secretBox.ts` must stay `freebuff:dek` (renaming invalidates all previously encrypted data).
+
+## Health & Compliance
+
+Ticket can process workouts, PRs, body metrics, nutrition, sleep, HRV, heart rate, activity, wearable tokens, profile photos, and coach notes. Before release:
+
+- [ ] Publish a Privacy Policy describing every collected category, purpose, retention period, deletion process, AI/wearable providers, and sharing with coaches.
+- [ ] Publish Terms of Use with the health/medical disclaimer, acceptable-use rules, coach/client sharing rules, and account-deletion terms.
+- [ ] Publish real legal pages and replace placeholders in `mobile/src/legal.ts`. **Code side is done — you need to host the pages.** Steps: (1) Write a Privacy Policy covering collected data, purpose, retention, deletion, AI/wearable providers, coach sharing → host at a public HTTPS URL. (2) Write Terms of Use with health disclaimer, acceptable use, sharing rules, deletion terms → host at a public HTTPS URL. (3) Set up a monitored support email. (4) Replace the 3 constants in `mobile/src/legal.ts`. Apple will reject the app if these link to 404s.
+- [ ] Complete Apple App Privacy nutrition labels and Google Data Safety answers from actual production behavior.
+- [x] Confirm HealthKit/Health Connect permission text matches the actual reads and writes. Verified in code and iOS/Android bundle exports: Ticket only reads device health data, and the inaccurate Apple Health write declaration was removed. Physical-device permission testing is still covered by the separate device-testing item.
+- [x] Show the athlete exactly what a coach can see before creating a link, including workout logs, PRs, goals, macros, recovery metrics, and shared notes; passwords, AI keys, and private settings are explicitly excluded. Verified by mobile typecheck and iOS/Android bundle exports.
+- [ ] Test revocation, blocking, and deletion in both directions: deleting a client removes coach access while retaining no client-owned data; deleting a coach removes the relationship while preserving the client's own records.
+- [ ] Verify wearable-token revocation, health-data deletion, export behavior, and account deletion on real production-like data.
+
+## Email delivery status
+
+The email verification system is **code-complete**. `api/src/services/mailer.ts` fully implements both `console` (dev) and `resend` (production) providers. The template includes a 6-digit code, expiry notice, and basic branding. `docs/EMAIL_SETUP.md` has full activation steps. The only remaining work is yours: sign up for Resend, verify a domain, and set the 3 env vars.
+
+## Payments
+
+No payment, subscription, StoreKit, Google Play Billing, Stripe, or RevenueCat implementation is currently present. The first release should remain free unless billing is intentionally added. If premium digital app features are introduced, use Apple In-App Purchase and Google Play Billing. A separate real-world coaching service may be treated differently, but must not be used to bypass store billing for digital app functionality.
+
+## Apple Checklist
+
+- [ ] Active Apple Developer Program membership, Bundle ID `app.ticket.mobile`, and signing team configured.
+- [ ] Create the App Store Connect app record, choose category/language, and set pricing and availability.
+- [ ] Complete App Privacy, age rating, export-compliance questions, and HealthKit-related declarations.
+- [ ] Publish the Privacy Policy, Terms, and Support URLs and verify them from a mobile browser.
+- [ ] Upload final iPhone screenshots and store copy; add App Review Notes with tested athlete and coach credentials and the steps for verification, coach linking, AI, health permissions, and deletion.
+- [ ] Upload a TestFlight build, test it on physical iPhones, and submit the exact tested build.
+
+## Google Play Checklist
+
+- [ ] Active Google Play Developer account, verified developer identity, package `app.ticket.mobile`, and Play App Signing configured.
+- [ ] Create the app record and complete the store listing, category, contact details, content rating, target-SDK requirements, and pricing/availability.
+- [ ] Complete the Data Safety form and any Health Connect declarations from actual production data flows.
+- [ ] Publish and verify Privacy Policy, Terms, and Support URLs.
+- [ ] Prepare the app icon, feature graphic, phone screenshots, short description, and full description.
+- [ ] Upload a signed AAB to internal testing, test on physical Android devices, resolve review issues, then promote the tested artifact to production.
+
+## Missing Assets
+
+The repository currently does not contain final store image assets or an EAS configuration. Before submission, provide:
+
+- [ ] Final high-resolution app icon, iOS icon configuration, and Android adaptive icon.
+- [ ] Splash artwork/configuration.
+- [ ] App Store iPhone screenshots.
+- [ ] Google Play phone screenshots and feature graphic.
+- [ ] Final store title, subtitle/short description, full description, keywords, category, support URL, and release notes.
+- [ ] Apple Developer account, App Store Connect access, Google Play Developer account, signing credentials, APNs/FCM credentials if push notifications ship, and an EAS project if EAS is used.
+- [ ] Push delivery needs real credentials to send live notifications: add `EXPO_ACCESS_TOKEN` (expo.dev → Access Tokens) and `EXPO_PROJECT_ID` (from `eas init` or the project page on expo.dev) to the API env. Until then `sendPush` no-ops safely with a log line.
+
+## Local dev stack (intentionally running until launch)
+
+**Palette note (2026-09-17):** category color-coding (navy/gold/rust annotation bars, per-type vitality card colors) was removed per the Apple Journal minimal design mandate. The UI now uses a single restrained rust accent for all annotations, icons, sparklines, and progress bars; neutrals everywhere else. The `colors.navy`/`colors.gold` theme tokens remain defined for legacy/preview use but no screen references them.
+
+The Ticket API runs persistently via `launchctl submit -l ticket-api-dev` on port 4000 (`/health` → `{"ok":true}`) against local Docker Postgres (`api/docker-compose.yml`, container `api-postgres-1`, db `freebuff`/`freebuff`). Migrations 0001–0018 applied; demo accounts `coach@ticket.app` / `athlete@ticket.app` (password123). To restart after a reboot: start Docker Desktop, `cd api && docker compose up -d`, then `launchctl submit -l ticket-api-dev -- /bin/sh -c "cd $REPO/api && export PATH=/opt/homebrew/bin:\$PATH && exec node node_modules/tsx/dist/cli.mjs src/server.ts"`. To remove: `launchctl remove ticket-api-dev && docker compose down`. Note `api/.env` points at the local DB (original Supabase config backed up at `api/.env.pre-local-backup`) — restore it before deploying.
+
+## Recommended Order
+
+1. Decide the free-vs-paid product model and the exact health/coach data-sharing scope.
+2. Publish and review the Privacy Policy, Terms, and Support destination; replace `mobile/src/legal.ts`.
+3. Configure production email, database, storage, AI/wearable providers, moderation operations, backups, and monitoring.
+4. Add final icons/splash assets and configure EAS or native release signing.
+5. Build native iOS and Android artifacts and test all permissions and deletion flows on physical devices.
+6. Create App Store Connect and Play Console records, complete privacy/data-safety/age/content forms, and prepare store copy/screenshots.
+7. Run TestFlight and Play internal testing with clean and seeded demo accounts; fix all release issues.
+8. Upload the tested builds, add review notes, verify every URL, and submit.
+
+The seeded review accounts are `coach@ticket.app` and `athlete@ticket.app` with password `password123`, but they must be recreated and verified in the actual review environment before being supplied to reviewers. Never rely on local seed data for a production submission.
+
+## Standing instruction
+
+Whenever a known limitation, bug, missing feature, or other “still needs to be done” item is found or created while working on this app, add it to this file instead of documenting it only in a response. Keep entries short and specific, sorted into the existing sections.

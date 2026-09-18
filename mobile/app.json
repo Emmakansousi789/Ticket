@@ -1,0 +1,71 @@
+{
+  "expo": {
+    "name": "Ticket",
+    "slug": "ticket",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "scheme": "ticket",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#FBFAF8",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "app.ticket.mobile",
+      "infoPlist": {
+        "NSMicrophoneUsageDescription": "Ticket records your voice to log workouts and meals.",
+        "NSPhotoLibraryUsageDescription": "Ticket reads photos of whiteboard workouts and MyFitnessPal screenshots to log them.",
+        "NSHealthShareUsageDescription": "Ticket reads your health data (sleep, heart rate, activity) to show it alongside your training."
+      }
+    },
+    "android": {
+      "package": "app.ticket.mobile",
+      "permissions": [
+        "RECORD_AUDIO",
+        "ACTIVITY_RECOGNITION",
+        "BODY_SENSORS",
+        "android.permission.health.READ_SLEEP",
+        "android.permission.health.READ_STEPS",
+        "android.permission.health.READ_ACTIVE_CALORIES_BURNED",
+        "android.permission.health.READ_HEART_RATE",
+        "android.permission.health.READ_RESTING_HEART_RATE"
+      ]
+    },
+    "plugins": [
+      "expo-secure-store",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Ticket reads whiteboard workouts and MyFitnessPal screenshots."
+        }
+      ],
+      [
+        "expo-av",
+        {
+          "microphonePermission": "Ticket records your voice to log workouts and meals."
+        }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Ticket uses Face ID to protect your coaching data and client profiles."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#A63D2F"
+        }
+      ],
+      [
+        "llama.rn",
+        {
+          "enableEntitlements": true,
+          "entitlementsProfile": "production",
+          "forceCxx20": true,
+          "enableOpenCLAndHexagon": true
+        }
+      ],
+      "expo-asset",
+      "expo-font"
+    ]
+  }
+}

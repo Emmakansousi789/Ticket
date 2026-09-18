@@ -1,0 +1,51 @@
+{
+  "name": "ticket-mobile",
+  "version": "0.1.0",
+  "private": true,
+  "main": "index.ts",
+  "scripts": {
+    "start": "expo start",
+    "android": "expo run:android",
+    "ios": "expo run:ios",
+    "bundle:ios": "expo export --platform ios --output-dir .bundle-validation/ios --no-bytecode",
+    "bundle:android": "expo export --platform android --output-dir .bundle-validation/android --no-bytecode",
+    "bundle": "npm run bundle:ios && npm run bundle:android",
+    "typecheck": "tsc --noEmit",
+    "format": "prettier --check .",
+    "format:write": "prettier --write .",
+    "lint": "npm run format",
+    "test": "node --import tsx --test src/lib/*.test.ts src/ai/*.test.ts src/vitality/*.test.ts"
+  },
+  "dependencies": {
+    "@expo/vector-icons": "^14.1.0",
+    "@react-native-async-storage/async-storage": "2.1.2",
+    "@react-navigation/bottom-tabs": "^7.2.0",
+    "@react-navigation/native": "^7.0.14",
+    "@react-navigation/native-stack": "^7.2.0",
+    "expo": "~53.0.0",
+    "expo-asset": "~11.1.7",
+    "expo-av": "~15.1.2",
+    "expo-file-system": "~18.1.0",
+    "expo-font": "~13.3.2",
+    "expo-haptics": "~14.1.4",
+    "expo-image-picker": "~16.1.4",
+    "expo-linear-gradient": "~14.1.5",
+    "expo-local-authentication": "~16.0.5",
+    "expo-notifications": "~0.31.5",
+    "expo-secure-store": "~14.2.2",
+    "expo-status-bar": "~2.2.3",
+    "llama.rn": "^0.13.0-rc.0",
+    "react": "19.0.0",
+    "react-native": "0.79.2",
+    "react-native-health": "^1.16.0",
+    "react-native-health-connect": "^3.2.0",
+    "react-native-safe-area-context": "~5.4.0",
+    "react-native-screens": "~4.10.0"
+  },
+  "devDependencies": {
+    "@types/react": "~19.0.10",
+    "prettier": "^3.9.7",
+    "tsx": "^4.16.0",
+    "typescript": "~5.8.3"
+  }
+}
