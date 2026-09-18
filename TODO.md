@@ -2,6 +2,19 @@
 
 **Current status: NOT READY TO SUBMIT.** The application code and Metro bundle checks are in place, but release signing, production configuration, store metadata, native health testing, and final legal assets are still required. This section is the finish-line checklist; it is not a substitute for App Store Connect or Play Console policy review.
 
+## Recently completed (engagement & polish pass, 2026-09-18)
+
+- [x] One-tap repeat logging: "Log again" chips above the Log input bar prefill the input with your 3 most recent distinct workouts (14-day window, deduped, trimmed labels). `lib/logSuggestions.ts` (4 tests) + `RepeatChips.tsx` + `InputBar` draft prefill.
+- [x] PR celebration: animated terracotta banner (fade + rise, auto-dismiss ~3s) fires with the success haptic the moment a confirmed log produces PRs. `PrCelebration.tsx`.
+- [x] Progress story: every workout thread now opens with a narrative header — "Started / Latest / N improvements" plus per-session deltas (Weight up, Scaled up, Time down, More volume). Pure derivation in `lib/progression.ts` (5 tests), rendered by `ProgressStory.tsx` in `WorkoutThreadScreen`.
+- [x] Weekly recap card: quiet "THIS WEEK" card under the DailySummary with workouts, active days, and PR count. Monday-anchored, UTC-safe, hidden on empty weeks (no guilt mechanics). `lib/weeklyRecap.ts` (3 tests) + `WeeklyRecapCard.tsx`.
+- [x] Weekly digest mode: Feed collapses to this week's days, all folded, when enabled in Stats → Manage Navigation. Persisted via `lib/digestPreference.ts` (1 test) and wired through `PreferencesContext`.
+- [x] HYROX station vocabulary: added missing race stations to the movement seed — Sled Pull, Farmers Carry, Sandbag Lunges, Burpee Broad Jumps — plus HYROX Wall Balls / Ski Erg entries and aliases ("bbj", "farmers walk"). Re-run `npm run seed` in `api/` to apply.
+- [x] BYO AI key UI removed: Account Settings no longer shows the AI provider/key card; Log screen no longer gates voice/photo behind a key prompt. Text parsing runs on-device (Llama); server-side AI key can be configured via api env when voice/image support is wanted.
+- [x] Code-quality pass: shared `errorMessage()` helper replaced 12 duplicated ternaries across screens and 5 in the API; Prettier ignores fixed (dist, Pods, bundle-validation); formatter now passes clean on both packages.
+- [x] iOS simulator runbook established: native build works on Xcode 26.4 (Podfile pins fmt/glog/DoubleConversion to C++17), `expo-font` dependency fixed, Metro runs detached via `python3 .freebuff/metro_server.py` (port 8081).
+- [x] Project committed to Git (new repo at Ticket/, initial commit `b161612`).
+
 ## Code / Production Blockers
 
 - [x] Real push delivery (Expo Push): `expo-server-sdk` installed, `push_tokens` table (migration `0019`) + `POST /account/push-token` and `DELETE /account/push-token` endpoints, real `sendPush` via Expo's API (batched, receipt-checked, invalid-token cleanup), and mobile token registration wired into `RootNavigator` on permission grant. Covered by 8 new API tests (157 API total). **Sending live notifications requires an Expo project ID + access token in env — see item below.**

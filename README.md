@@ -74,6 +74,18 @@ npm install
 npx expo run:ios                # or npx expo run:android
 ```
 
+For daily simulator development, keep the Metro JS server running detached and
+reload JS without a rebuild:
+
+```bash
+python3 .freebuff/metro_server.py   # port 8081, idempotent, survives sessions
+xcrun simctl launch booted app.ticket.mobile
+```
+
+Xcode 26.4 note: the iOS Podfile pins the `fmt`/`glog`/`DoubleConversion` pods
+to C++17 (Apple clang 21 rejects `fmt`'s consteval under C++20). Remove that
+block once React Native vendors a newer `fmt`.
+
 The mobile package is an Expo native app, so its production artifact is created
 by EAS Build or the native Xcode/Gradle projects rather than a Node `build`
 script. For CI-safe JavaScript bundle validation on both native targets, run:
@@ -111,37 +123,23 @@ All auth, AI, and tenant-data routes are rate-limited per IP **and** per user,
 with a global per-IP ceiling (`GLOBAL_RATE_LIMIT_PER_MIN`) applied to every
 endpoint.
 
-## Bring-your-own AI key
+## AI parsing — on-device Llama, no user key setup
 
-AI features (Log parsing, Ask tab, chat) are paid for by the *user*, not the
-app. Each user stores their own provider key, encrypted at rest with AES-256-GCM
-(`ENCRYPTION_KEY`), and the server calls that provider with that key for that
-user's requests only.
+Ticket's parsing is powered by **on-device Llama**: the mobile app ships a
+quantized Llama-3.2-1B-Instruct (GGUF, via `llama.rn`) that runs fully on-device
+with a GBNF-constrained JSON schema, so **text logs parse offline with zero
+cloud cost and zero setup** — no API key screen exists in the app. The model
+(~810 MB) downloads once after onboarding (with redirect resolution and a stall
+watchdog so it never hangs silently) and is cached in the app's documents.
 
-- Providers: **Gemini**, **OpenAI**, **Claude (Anthropic)**.
-- Endpoints (all require auth):
-  - `GET  /account/ai-key` → `{ provider, maskedKey, hasKey }` (never the raw key)
-  - `POST /account/ai-key` → `{ provider, apiKey }` — verifies the key with a
-    minimal 1-token call, then stores it encrypted.
-  - `DELETE /account/ai-key` — removes the stored key.
-- A user with no key hitting an AI endpoint gets a typed `NO_AI_KEY` (428) error;
-  the mobile app shows an inline "Add your AI key" prompt instead of failing
-  silently. **Manual logging never needs a key.**
-- The server-side `GEMINI_API_KEY` is optional and unused by default — it's
-  reserved for a future paid "use ours" tier.
-- Voice transcription is Gemini-only for now; an OpenAI/Anthropic key covers
-  text logging, photo/screenshot parsing, and the Ask tab.
-
-### On-device text parsing (offline, no key needed)
-
-Plain **text logging never needs a key**: the mobile app ships a quantized
-Llama-3.2-1B-Instruct (GGUF, via `llama.rn`) that runs fully on-device with a
-GBNF-constrained JSON schema, so text logs parse offline with zero cloud cost.
-The model (~810 MB) downloads once after onboarding and is cached; if it's
-unavailable (Expo Go, download failure, or a low-confidence parse) the app
-falls back to the server's BYO-key path. **Voice and image logging always use
-the server path** (transcription and vision require a hosted model), so those
-two need a BYO key — the app prompts for it inline the first time they're used.
+- The user-facing BYO-key UI has been **removed**; Account Settings has no AI
+  section. The server's `/account/ai-key` endpoints remain dormant for a future
+  paid tier.
+- **Voice and image logging** use the server path (transcription and vision
+  need hosted models). To enable them, set a server-side `GEMINI_API_KEY` in
+  `api/.env` — no user-facing configuration is required.
+- If the on-device model is unavailable (Expo Go, download failure) or a parse
+  comes back low-confidence, text falls back to the server path automatically.
 
 ## Goals
 
@@ -161,7 +159,10 @@ The Stats tab is organized around named benchmarks — CrossFit girl/hero WODs
 volume. A seeded `benchmarks` reference table (`api/src/services/benchmarks.ts`,
 28 entries) is matched against parsed logs (AI hint, workout title, part names,
 or lift movements) and the scored value (time/weight/reps/rounds) is stored on
-`workouts.benchmark_id` / `benchmark_value`.
+`workouts.benchmark_id` / `benchmark_value`. The movement seed also includes
+all **HYROX race stations** (Sled Push/Pull, Farmers Carry, Sandbag Lunges,
+Burpee Broad Jumps, Wall Balls, Ski Erg) so station splits thread and PR like
+any other workout.
 
 - Endpoints (all require auth):
   - `GET /stats/benchmarks` — all benchmark definitions (for pickers)
@@ -215,17 +216,29 @@ moderation process.
 
 The UI follows a minimal, Apple Journal-inspired system: clean warm-white
 surfaces (`#FAFAF8`), soft shadows instead of borders, generous whitespace,
-system sans-serif typography, and a rust / navy / gold accent palette for data
-hierarchy. No notebook lines, dashed borders, or decorative fonts.
+system sans-serif typography, and a single muted terracotta accent (`#BC6B4F`)
+used sparingly on active tabs, primary buttons, and small highlight labels.
+No notebook lines, dashed borders, decorative fonts, or per-category colors.
 
 UX conventions used across screens:
 
 - **Unified Log** — the daily summary card sits at the top of one scrollable
   journal with the input bar always fixed at the bottom (no mode toggle).
+- **One-tap repeat logging** — "Log again" chips above the input bar prefill
+  your most recent distinct workouts; tap, tweak, send.
+- **PR celebration** — a warm animated banner plus success haptic the moment a
+  confirmed log produces a PR.
+- **Progress story** — every workout thread opens with a narrative header
+  (Started / Latest / N improvements) and per-session deltas: weight up,
+  scaled up, time down, more volume.
+- **Weekly recap** — a quiet "This week" card (workouts, active days, PRs)
+  under the daily summary; hidden on empty weeks — no guilt mechanics.
+- **Weekly digest mode** — optional Feed collapse to this week only, days
+  folded, toggled in Stats → Manage Navigation.
 - **Collapsible daily summary** — compact bar with a chevron; tap to expand the
   full day's entries.
-- **Feed** — a real cross-day activity timeline with category filters
-  (training / nutrition / recovery) and collapsible day sections.
+- **Feed** — a real cross-day activity timeline with collapsible day sections
+  (the old category filter chips were removed for the minimal aesthetic).
 - **Skeleton shimmer loading** on Stats, Feed, and Coach instead of spinners,
   plus **pull-to-refresh** on all three.
 - **Haptic feedback** on PRs, goal hits, goal creation, and confirmations.
