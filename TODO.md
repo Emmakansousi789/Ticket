@@ -2,6 +2,14 @@
 
 **Current status: NOT READY TO SUBMIT.** The application code and Metro bundle checks are in place, but release signing, production configuration, store metadata, native health testing, and final legal assets are still required. This section is the finish-line checklist; it is not a substitute for App Store Connect or Play Console policy review.
 
+## Recently completed (2026-09-18, second pass)
+
+- [x] HYROX seed applied to the local DB: all 5 race stations confirmed queryable (Sled Push, Sled Pull, Farmers Carry, Sandbag Lunges, Burpee Broad Jumps + aliases); migrations 0019–0020 also caught up. Log "bbj 50ft" or "farmers walk 70lb" and it parses.
+- [x] FreeBuff → Ticket RLS rename: migration `0021_rls_rename_ticket.sql` recreates every policy against new `ticket_user_id()`/`ticket_can_view()` helpers and drops the legacy `freebuff_*` functions (including the two latecomer policies on `user_ai_settings` and `goals` from migrations 0005/0006). Applied + verified live: login and timeline read paths flow through the new policies. Crypto AAD intentionally stays `freebuff:dek` (renaming would orphan encrypted secrets).
+- [x] `mobile/eas.json` created: development/preview/production build profiles + submit config stub (Apple ascAppId / Google service account remain user-side TODOs inside the file).
+- [x] Draft legal pages written in `docs/`: `PRIVACY_POLICY_DRAFT.md` (data categories taken from the actual schema, AI-on-device disclosure, coach sharing, deletion/export) and `TERMS_OF_USE_DRAFT.md` (health disclaimer, coach rules, acceptable use). Placeholders clearly marked: hosting URL + support email + governing law are user-side.
+- [x] Draft store listing written in `docs/STORE_LISTING_DRAFT.md`: iOS name/subtitle/promo/description/keywords, App Review notes template, Play title/short description, Data Safety form answers derived from real flows, asset TODO list.
+
 ## Recently completed (engagement & polish pass, 2026-09-18)
 
 - [x] One-tap repeat logging: "Log again" chips above the Log input bar prefill the input with your 3 most recent distinct workouts (14-day window, deduped, trimmed labels). `lib/logSuggestions.ts` (4 tests) + `RepeatChips.tsx` + `InputBar` draft prefill.
@@ -28,7 +36,7 @@
 - [x] Daily macro goals (Phase 2 of the journal overhaul): `macro_goals` JSONB column on users (migration `0016_macro_goals_mood.sql`), `PATCH /auth/profile` accepts them, MacrosCard shows "vs. goal" progress bars, DailySummary shows "cal vs goal" readout, and a "Set goal" editor sheet lives in Stats → Vitality. Verified by 132 API + 63 mobile tests passing.
 - [x] Mood/energy parsing (Phase 2): both structured parsers detect mood statements on a keyword scale, `saveNote` persists a chartable `mood` timeline entry, MoodCard + mood dips render in Vitality and the daily summary. Covered by parser and dips tests.
 - [ ] Create and verify signed iOS and Android release builds. `npm run bundle` only validates Metro exports; it is not an IPA/AAB build.
-- [ ] Add EAS build profiles (`eas.json`) or document equivalent Xcode/Gradle release signing, including iOS provisioning and the Android upload keystore.
+- [ ] Add EAS build profiles (`eas.json`) **— created (dev/preview/production + submit stub)**; remaining: Expo account, `eas init`, and credential setup (`eas credentials`) when building store artifacts. Alternative path: document equivalent Xcode/Gradle release signing, including iOS provisioning and the Android upload keystore.
 - [ ] Test `react-native-health`, Health Connect, `llama.rn`, notifications, biometrics, image upload, and offline queues on physical devices.
 - [x] ~~Run every migration and seed against the final production/staging database~~ **Migrations 0001–0018 verified against a live database** (local Docker Postgres, 2026-09-17): all applied cleanly, seed works, and the Phase 1–4 paths were exercised end-to-end via the running API (macro goals PATCH/GET round-trip, mood entry persisted from saveNote, workout threading matched same-structure sessions into one thread + thread history endpoint, notification prefs merge semantics + validation). Production DB verification with the user's Supabase credentials still pending — the configured DATABASE_URL tenant remains invalid.
 - [ ] Activate production email — **code is fully ready, you need a Resend account**. Steps: sign up at resend.com → API Keys → create a key → Domains → verify your domain (add DNS records) → set 3 env vars in production: `EMAIL_PROVIDER=resend`, `RESEND_API_KEY=re_...`, `EMAIL_FROM=Ticket <no-reply@yourdomain.com>`. Full instructions in `docs/EMAIL_SETUP.md`. Test with `npx tsx scripts/test-email.ts you@email.com`. (`console` mode is dev-only.)
@@ -37,14 +45,14 @@
 - [ ] Connect moderation reports to a monitored queue with an owner, response process, and account-suspension procedure.
 - [x] Replace the explicit “Feed coming soon” screen with a complete feed experience — done: Feed is now a real cross-day activity timeline with category filters (training / nutrition / recovery), collapsible day sections, and skeleton loading. It can also be hidden entirely via Account → Manage Navigation.
 - [ ] Verify production backups, monitoring, CORS, rate limits, error reporting, and secret management.
-- [ ] Finish the FreeBuff → Ticket rename internals: write a forward migration renaming the `freebuff_user_id()` / `freebuff_can_view()` RLS helpers (migrations/0003_rls.sql) to `ticket_*`, and optionally rename the docker-compose Postgres credentials/volume (requires DB recreation). Internal-only names — no user impact; the crypto AAD in `api/src/lib/secretBox.ts` must stay `freebuff:dek` (renaming invalidates all previously encrypted data).
+- [ ] Finish the FreeBuff → Ticket rename internals: **code-side done** (migration `0021`, applied locally) — remaining: apply to the production/staging DB at deploy time, and optionally rename docker-compose Postgres credentials/volume (requires DB recreation). The crypto AAD in `api/src/lib/secretBox.ts` must stay `freebuff:dek` (renaming invalidates all previously encrypted data).
 
 ## Health & Compliance
 
 Ticket can process workouts, PRs, body metrics, nutrition, sleep, HRV, heart rate, activity, wearable tokens, profile photos, and coach notes. Before release:
 
-- [ ] Publish a Privacy Policy describing every collected category, purpose, retention period, deletion process, AI/wearable providers, and sharing with coaches.
-- [ ] Publish Terms of Use with the health/medical disclaimer, acceptable-use rules, coach/client sharing rules, and account-deletion terms.
+- [ ] Publish a Privacy Policy describing every collected category, purpose, retention period, deletion process, AI/wearable providers, and sharing with coaches. **Draft ready in `docs/PRIVACY_POLICY_DRAFT.md`** — remaining: legal review, host at a public HTTPS URL, set `PRIVACY_POLICY_URL` in `mobile/src/legal.ts`.
+- [ ] Publish Terms of Use with the health/medical disclaimer, acceptable-use rules, coach/client sharing rules, and account-deletion terms. **Draft ready in `docs/TERMS_OF_USE_DRAFT.md`** — remaining: legal review, host at a public HTTPS URL, set `TERMS_URL` in `mobile/src/legal.ts`.
 - [ ] Publish real legal pages and replace placeholders in `mobile/src/legal.ts`. **Code side is done — you need to host the pages.** Steps: (1) Write a Privacy Policy covering collected data, purpose, retention, deletion, AI/wearable providers, coach sharing → host at a public HTTPS URL. (2) Write Terms of Use with health disclaimer, acceptable use, sharing rules, deletion terms → host at a public HTTPS URL. (3) Set up a monitored support email. (4) Replace the 3 constants in `mobile/src/legal.ts`. Apple will reject the app if these link to 404s.
 - [ ] Complete Apple App Privacy nutrition labels and Google Data Safety answers from actual production behavior.
 - [x] Confirm HealthKit/Health Connect permission text matches the actual reads and writes. Verified in code and iOS/Android bundle exports: Ticket only reads device health data, and the inaccurate Apple Health write declaration was removed. Physical-device permission testing is still covered by the separate device-testing item.
@@ -86,7 +94,7 @@ The repository currently does not contain final store image assets or an EAS con
 - [ ] Splash artwork/configuration.
 - [ ] App Store iPhone screenshots.
 - [ ] Google Play phone screenshots and feature graphic.
-- [ ] Final store title, subtitle/short description, full description, keywords, category, support URL, and release notes.
+- [ ] Final store title, subtitle/short description, full description, keywords, category, support URL, and release notes. **Copy drafted in `docs/STORE_LISTING_DRAFT.md`** (iOS + Play + review notes + Data Safety answers) — review/adapt, then paste into the store consoles.
 - [ ] Apple Developer account, App Store Connect access, Google Play Developer account, signing credentials, APNs/FCM credentials if push notifications ship, and an EAS project if EAS is used.
 - [ ] Push delivery needs real credentials to send live notifications: add `EXPO_ACCESS_TOKEN` (expo.dev → Access Tokens) and `EXPO_PROJECT_ID` (from `eas init` or the project page on expo.dev) to the API env. Until then `sendPush` no-ops safely with a log line.
 

@@ -255,5 +255,13 @@ Both packages use the same enforced Prettier policy (`.prettierrc.json`); `npm r
 
 ## Docs
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full architecture,
-tradeoffs, and the assumptions made on ambiguous requirements.
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — full architecture, tradeoffs, and assumptions
+- [docs/PRIVACY_POLICY_DRAFT.md](docs/PRIVACY_POLICY_DRAFT.md) — Privacy Policy draft, ready to review/host (placeholders marked)
+- [docs/TERMS_OF_USE_DRAFT.md](docs/TERMS_OF_USE_DRAFT.md) — Terms of Use draft, ready to review/host (placeholders marked)
+- [docs/STORE_LISTING_DRAFT.md](docs/STORE_LISTING_DRAFT.md) — App Store / Play listing copy, review notes, and Data Safety answers
+- [docs/EMAIL_SETUP.md](docs/EMAIL_SETUP.md) — activating production email (Resend)
+- [TODO.md](TODO.md) — the release-readiness checklist and everything still outstanding
+
+For the app's legal surfaces (`mobile/src/legal.ts`), the URL constants still
+point at placeholders — replace them with the hosted URLs before submission
+(Apple rejects apps whose legal links 404).
