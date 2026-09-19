@@ -9,6 +9,7 @@
 - [x] `mobile/eas.json` created: development/preview/production build profiles + submit config stub (Apple ascAppId / Google service account remain user-side TODOs inside the file).
 - [x] Draft legal pages written in `docs/`: `PRIVACY_POLICY_DRAFT.md` (data categories taken from the actual schema, AI-on-device disclosure, coach sharing, deletion/export) and `TERMS_OF_USE_DRAFT.md` (health disclaimer, coach rules, acceptable use). Placeholders clearly marked: hosting URL + support email + governing law are user-side.
 - [x] Draft store listing written in `docs/STORE_LISTING_DRAFT.md`: iOS name/subtitle/promo/description/keywords, App Review notes template, Play title/short description, Data Safety form answers derived from real flows, asset TODO list.
+- [x] Full data-collection audit written in `docs/DATA_INVENTORY.md`: every data point across account/auth, wearable/health (per-provider metric lists, encryption), fitness/nutrition logs (per-input paths), coaching/moderation, and all storage/third-party locations. Privacy/Terms drafts now reference it and include Texas (TDPSA) rights + Texas governing law.
 
 ## Recently completed (engagement & polish pass, 2026-09-18)
 

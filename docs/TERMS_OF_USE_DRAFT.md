@@ -49,8 +49,16 @@ The service is provided "as is" without warranties of any kind. To the maximum e
 
 ## 11. Governing law
 
-TODO before hosting — pick based on your operating entity's jurisdiction. <!-- e.g., "the laws of the State of California" -->
+These terms are governed by the laws of the **State of Texas, United States**,
+without regard to its conflict-of-laws principles. You and Ticket consent to
+the exclusive jurisdiction of the state and federal courts located in Texas
+for any dispute arising from these terms or the service.
 
 ## 12. Contact
 
 **SUPPORT_EMAIL_PLACEHOLDER** <!-- set before hosting -->
+
+---
+
+*A machine-readable inventory of every data category referenced in these
+terms lives in `docs/DATA_INVENTORY.md`.*

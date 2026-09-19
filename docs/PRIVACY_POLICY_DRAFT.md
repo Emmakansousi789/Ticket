@@ -1,8 +1,8 @@
 > **DRAFT — review carefully (and ideally with a lawyer) before hosting.**
 > Host at a public HTTPS URL, then replace the constants in `mobile/src/legal.ts`
 > (`PRIVACY_POLICY_URL`, `TERMS_URL`, `SUPPORT_EMAIL`). Apple rejects apps whose
-> legal links 404. Data categories below are taken from the actual schema
-> (migrations 0001–0021) — update if the schema changes.
+> legal links 404. Data categories are sourced from `docs/DATA_INVENTORY.md`
+> (a full audit of migrations 0001–0021) — update both if the schema changes.
 
 # Ticket Privacy Policy (DRAFT)
 
@@ -48,6 +48,27 @@ Your data is retained while your account is active. You can export or delete it 
 ## Contact
 
 Support: **SUPPORT_EMAIL_PLACEHOLDER** <!-- set before hosting -->
+
+## Your Texas privacy rights
+
+Ticket operates from Texas, United States. Under the Texas Data Privacy and
+Security Act (TDPSA), you have the right to: confirm whether we process your
+data and access it; correct inaccurate data; delete your data (available
+in-app via Settings → Account → Data & Privacy); obtain a portable copy of
+your data (in-app JSON/CSV export); and opt out of targeted advertising (we
+do none — see "What we never do"). You may appeal any rights-request denial
+by contacting the support address above; if we are operating as a small
+business exempt under TDPSA revenue thresholds, this section describes our
+practices voluntarily. We do not sell personal data and do not process
+sensitive data (as defined by TDPSA) for targeted advertising.
+
+## Health & wearable data
+
+Health metrics from connected services (Apple Health, Health Connect, Garmin,
+Whoop) are shown alongside your training. OAuth tokens for those services and
+the health payloads themselves are encrypted at rest. Ticket is **not a
+medical device**; health data is displayed for informational purposes only.
+See `docs/DATA_INVENTORY.md` section 2 for the exact metric list per provider.
 
 ## Changes
 
