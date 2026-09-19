@@ -257,8 +257,8 @@ Both packages use the same enforced Prettier policy (`.prettierrc.json`); `npm r
 
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — full architecture, tradeoffs, and assumptions
 - [docs/DATA_INVENTORY.md](docs/DATA_INVENTORY.md) — complete data-collection inventory (source of truth for legal docs and store privacy forms)
-- [docs/PRIVACY_POLICY_DRAFT.md](docs/PRIVACY_POLICY_DRAFT.md) — Privacy Policy draft, ready to review/host (placeholders marked)
-- [docs/TERMS_OF_USE_DRAFT.md](docs/TERMS_OF_USE_DRAFT.md) — Terms of Use draft, ready to review/host (placeholders marked)
+- [docs/PRIVACY_POLICY.md](docs/PRIVACY_POLICY.md) — adopted Privacy Policy text (Texas jurisdiction, TDPSA rights), awaiting hosting + support email
+- [docs/TERMS_OF_SERVICE.md](docs/TERMS_OF_SERVICE.md) — adopted Terms of Service text (Texas jurisdiction), awaiting hosting + support email
 - [docs/STORE_LISTING_DRAFT.md](docs/STORE_LISTING_DRAFT.md) — App Store / Play listing copy, review notes, and Data Safety answers
 - [docs/EMAIL_SETUP.md](docs/EMAIL_SETUP.md) — activating production email (Resend)
 - [TODO.md](TODO.md) — the release-readiness checklist and everything still outstanding
