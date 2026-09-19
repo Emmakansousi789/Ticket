@@ -1,64 +1,32 @@
-> **DRAFT — review carefully (and ideally with a lawyer) before hosting.**
-> Host at a public HTTPS URL, then set `TERMS_URL` in `mobile/src/legal.ts`.
+<!-- OPERATIONAL NOTE (delete before hosting): host this page at a public HTTPS
+URL, then set TERMS_URL and SUPPORT_EMAIL in mobile/src/legal.ts. Apple rejects
+apps whose legal links 404. Coach/user-content claims here are backed by the
+code paths documented in docs/DATA_INVENTORY.md — keep both in sync. -->
 
-# Ticket Terms of Use (DRAFT)
+# Terms of Service — Ticket
 
-**Last updated: September 18, 2026**
+*Effective Date: September 18, 2026*
 
-## 1. Acceptance
+## 1. Acceptance of Terms
+By accessing or using the Ticket mobile application, you agree to be bound by these Terms of Service. If you do not agree to these terms, do not use the application.
 
-By creating a Ticket account you agree to these terms. If you don't agree, don't use the app.
+## 2. Description of Service
+Ticket provides a minimalist fitness tracking and journaling platform tailored for CrossFit and HYROX athletes, featuring on-device text parsing, wearable integrations, performance statistics, and an optional coach portal.
 
-## 2. The service
+## 3. Account Creation & Security
+You must safeguard your account credentials and ensure all registration details provided are accurate. You are responsible for all activities that occur under your account. You may permanently delete your account at any time directly through the app settings.
 
-Ticket is a personal fitness journal: logging, progress tracking, macro tracking, wearable-data display, and optional coach sharing. We may add, change, or remove features; material adverse changes will be communicated in-app.
+## 4. User-Generated Content & Safety
+* You retain ownership of your workout logs, notes, and media.
+* You agree not to upload harmful, abusive, or unauthorized content. Ticket provides blocking and reporting mechanisms to address safety or behavioral concerns between connected accounts.
 
-## 3. Health disclaimer — important
+## 5. Governing Law and Jurisdiction
+These Terms shall be governed by and construed in accordance with the laws of the **State of Texas, United States**, without regard to its conflict of law principles. Any legal action or proceeding arising under these Terms shall be brought exclusively in the state or federal courts located in Texas, and you consent to the personal jurisdiction of such courts.
 
-Ticket is **not a medical device** and provides **no medical advice**. Estimates (e.g., estimated one-rep max, macro goals) are informational only. Consult a qualified health professional before starting any training or nutrition program. Stop use and seek medical help for pain, dizziness, or injury. Use of AI-generated structure from your logs is not a coaching or medical recommendation.
+## 6. Changes to Terms
+We reserve the right to modify these terms at any time. Continued use of the application following any modifications constitutes your acceptance of the updated terms.
 
-## 4. Your account
-
-- You're responsible for your credentials and activity on your account.
-- You must be at least 13 years old (or the minimum digital-consent age in your region). Users under the age of majority need parental consent.
-- Accurate information in coach relationships matters: coaches see client health/training data and must handle it lawfully and confidentially.
-
-## 5. Coach–client relationships
-
-Coaches connect with clients via an invite code. Coaches may view the categories disclosed in the connect-confirmation screen (training logs, PRs, goals, macros, recovery metrics, shared notes) and nothing else. Coaches may not use client data outside the coaching relationship or disclose it to third parties. Either party can end the link at any time.
-
-## 6. Acceptable use
-
-Don't: abuse the service, attempt unauthorized access, scrape, resell access, upload unlawful or infringing content, misuse others' data, or use the app to provide medical advice to others.
-
-## 7. User content
-
-Your journal entries remain **yours**. You grant us a limited license to store and process them solely to operate the service (including on-device/server AI parsing of entries you submit). You are responsible for the content you log.
-
-## 8. Subscriptions / payments
-
-The initial release of Ticket is free. If paid digital features are introduced, they will use Apple In-App Purchase / Google Play Billing, and these terms will be updated before charge.
-
-## 9. Termination & deletion
-
-You can delete your account in-app at any time (Settings → Account → Data & Privacy). We may suspend accounts for terms violations. On deletion, your data is erased as described in the Privacy Policy.
-
-## 10. Disclaimers & limitation of liability
-
-The service is provided "as is" without warranties of any kind. To the maximum extent permitted by law, our aggregate liability is limited to the greater of amounts you paid us in the prior 12 months or $50.
-
-## 11. Governing law
-
-These terms are governed by the laws of the **State of Texas, United States**,
-without regard to its conflict-of-laws principles. You and Ticket consent to
-the exclusive jurisdiction of the state and federal courts located in Texas
-for any dispute arising from these terms or the service.
-
-## 12. Contact
-
-**SUPPORT_EMAIL_PLACEHOLDER** <!-- set before hosting -->
-
----
-
-*A machine-readable inventory of every data category referenced in these
-terms lives in `docs/DATA_INVENTORY.md`.*
+## 7. Contact
+For questions regarding these Terms, please reach out to:
+**Support Email:** [INSERT SUPPORT EMAIL AT LAUNCH]
+*(Placeholder active prior to public release)*
