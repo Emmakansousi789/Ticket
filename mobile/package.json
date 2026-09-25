@@ -14,7 +14,7 @@
     "format": "prettier --check .",
     "format:write": "prettier --write .",
     "lint": "npm run format",
-    "test": "node --import tsx --test src/lib/*.test.ts src/ai/*.test.ts src/vitality/*.test.ts"
+    "test": "node --import tsx --test src/lib/*.test.ts src/ai/*.test.ts src/vitality/*.test.ts src/auth/*.test.ts"
   },
   "dependencies": {
     "@expo-google-fonts/caveat": "^0.4.2",

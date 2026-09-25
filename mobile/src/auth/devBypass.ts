@@ -12,23 +12,47 @@ import type { Role, UnitPreference, User } from "../api/types";
  * automatically (see disableAuthBypass) so you land back on the real
  * sign-in screen.
  *
- * TO REMOVE FOR LAUNCH: set DEV_AUTH_BYPASS = false (the branches in
- * AuthContext are inert once it is false) and DEV_AUTO_LOGIN = null.
+ * TO REMOVE FOR LAUNCH: nothing to do for the auto-login — it is now gated on
+ * __DEV__ and resolves to null in every release build. DEV_AUTH_BYPASS is
+ * already false and the branches in AuthContext are inert while it stays so.
  */
 
 export const DEV_AUTH_BYPASS = false;
+
+/** Seeded demo credentials, used only by development builds. */
+const DEV_AUTO_LOGIN_CREDENTIALS = { email: "coach@ticket.app", password: "password123" };
+
+/**
+ * Resolves the auto-login credentials for the current build.
+ *
+ * Fails closed: if `__DEV__` is somehow absent (a non-React-Native context, a
+ * bundler quirk) this returns null rather than throwing, because the failure
+ * mode we care about is "never ship a demo-account auto-login".
+ */
+export function resolveDevAutoLogin(
+  isDevBuild: boolean,
+): { email: string; password: string } | null {
+  return isDevBuild ? DEV_AUTO_LOGIN_CREDENTIALS : null;
+}
+
+/** True in dev/debug builds; Metro strips these branches from release bundles. */
+function isDevBuild(): boolean {
+  return typeof __DEV__ !== "undefined" && __DEV__ === true;
+}
 
 /**
  * DEV AUTO-LOGIN: when set (and the bypass above is off), the app signs in
  * with these real credentials on cold start — real tokens, so every API call
  * works (coach roster, client detail, notes, …). Seeded demo account; the
  * simulator has no way to type into the sign-in screen, hence this hook.
- * Set to null for launch.
+ *
+ * Gated on __DEV__, so it is null in any release build. Previously this was a
+ * plain constant that had to be nulled by hand before shipping — a real
+ * footgun, since a release build would silently auto-sign-in as the demo
+ * coach account.
  */
-export const DEV_AUTO_LOGIN: { email: string; password: string } | null = {
-  email: "coach@ticket.app",
-  password: "password123",
-};
+export const DEV_AUTO_LOGIN: { email: string; password: string } | null =
+  resolveDevAutoLogin(isDevBuild());
 
 let active = DEV_AUTH_BYPASS;
 
