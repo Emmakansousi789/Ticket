@@ -32,4 +32,6 @@ android/app/build/
 # The .tmp.* variants are the partial files written mid-capture, so they churn
 # on every run and must be ignored too.
 preview/_sim.png
-preview/_sim.png.tmp.*
+# Freebuff writes both "_sim.png.tmp.<rand>" and a bare "_sim.png.tmp" while a
+# preview is being captured, so the glob must not require the suffix.
+preview/_sim.png.tmp*
