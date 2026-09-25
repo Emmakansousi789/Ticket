@@ -9,7 +9,7 @@
     "backgroundColor": "#FBFAF8",
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "app.ticket.mobile",
+      "bundleIdentifier": "com.emmakansousi.ticket",
       "infoPlist": {
         "NSMicrophoneUsageDescription": "Ticket records your voice to log workouts and meals.",
         "NSPhotoLibraryUsageDescription": "Ticket reads photos of whiteboard workouts and MyFitnessPal screenshots to log them.",
@@ -18,7 +18,7 @@
       }
     },
     "android": {
-      "package": "app.ticket.mobile",
+      "package": "com.emmakansousi.ticket",
       "permissions": [
         "RECORD_AUDIO",
         "ACTIVITY_RECOGNITION",
@@ -27,7 +27,8 @@
         "android.permission.health.READ_STEPS",
         "android.permission.health.READ_ACTIVE_CALORIES_BURNED",
         "android.permission.health.READ_HEART_RATE",
-        "android.permission.health.READ_RESTING_HEART_RATE"
+        "android.permission.health.READ_RESTING_HEART_RATE",
+        "android.permission.POST_NOTIFICATIONS"
       ]
     },
     "plugins": [
@@ -67,6 +68,16 @@
       ],
       "expo-asset",
       "expo-font"
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "3e26e0ba-fb34-456a-8226-704d1ae7075d"
+      }
+    },
+    "owner": "emmakansousi",
+    "runtimeVersion": "1.0.0",
+    "updates": {
+      "url": "https://u.expo.dev/3e26e0ba-fb34-456a-8226-704d1ae7075d"
+    }
   }
 }
