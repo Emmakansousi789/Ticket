@@ -28,5 +28,8 @@ android/app/build/
 .freebuff/*.db-shm
 .freebuff/*.db-wal
 
-# Dev tooling: live simulator mirror (screenshots regenerated every second)
+# Dev tooling: live simulator mirror (screenshots regenerated every second).
+# The .tmp.* variants are the partial files written mid-capture, so they churn
+# on every run and must be ignored too.
 preview/_sim.png
+preview/_sim.png.tmp.*
