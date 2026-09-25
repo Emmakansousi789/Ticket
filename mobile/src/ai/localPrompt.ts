@@ -122,6 +122,8 @@ export function buildLocalParsePrompt(pref: UnitPreference): string {
     "6. confidence 0-1. needs_confirmation=true when a date, movement, or number is uncertain.",
     "7. If unparseable or ambiguous, set success=false with error and a short reason.",
     "8. Canonical movement names to prefer: " + LOCAL_MOVEMENT_VOCABULARY.join(", ") + ".",
+    "9. Set notation: '6x3' (or '6 x 3') means 6 SETS of 3 REPS — repeat the same set 6 times. '130lbs'/'130 lb' is pounds (weight_kg = lb * 0.453592); 'kgs' is kilograms. Bare numbers use the user's unit preference.",
+    "10. PR talk ('new PR', 'PR'd', 'personal record', '1RM', 'new best') is context, never a rejection reason — parse the set normally and note 'PR' in the set's notes.",
     "Return ONLY the JSON object.",
   ].join("\n");
 }

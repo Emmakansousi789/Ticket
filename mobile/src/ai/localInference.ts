@@ -3,6 +3,7 @@ import { ensureModel, invalidateModel, modelPath, markUnavailable } from "./mode
 import { LOCAL_MODEL } from "./modelConfig";
 import { buildLocalParsePrompt, PARSE_JSON_SCHEMA, type UnitPreference } from "./localPrompt";
 import { extractJson, normalizeLocalParsed, type LocalParseOutcome } from "./localParser";
+import { parseStrengthLine } from "./strengthFastPath";
 
 /**
  * On-device inference backed by llama.rn. Loads the quantized model lazily,
@@ -66,6 +67,15 @@ export async function parseTextLocal(
   text: string,
   unitPreference: UnitPreference = "metric",
 ): Promise<LocalParseOutcome | null> {
+  // Deterministic strength lines ("back squat 6x3 130lbs", with or without
+  // PR mentions) never need the model — parse them by regex first. This also
+  // runs when the model isn't downloaded, so basic strength logging works
+  // with zero setup.
+  const fast = parseStrengthLine(text, unitPreference);
+  if (fast) {
+    return { status: "ok", entry: fast.entry, confidence: fast.confidence };
+  }
+
   try {
     const ctx = await getContext();
     if (!ctx) return null;

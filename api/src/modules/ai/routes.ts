@@ -19,7 +19,9 @@ import {
   parsedEntrySchema,
   type AiRejectCode,
   type ParsedEntry,
+  type ParseResult,
 } from "../../services/parser.js";
+import { parseStrengthLine } from "../../services/strengthFastPath.js";
 import { saveMacros, saveNote, saveWorkout } from "../../services/timeline.js";
 import { categorizeLogInput, type StructuredCategories } from "../../services/structuredParse.js";
 
@@ -132,7 +134,14 @@ export async function aiRoutes(app: FastifyInstance): Promise<void> {
     const resolve = await buildMovementResolver();
     const vocab = await movementVocabulary();
 
-    let raw: RawParsed;
+    // Deterministic strength lines ("back squat 6x3 130lbs", with or without
+    // PR mentions) skip the model entirely — regex fast path first.
+    const fast =
+      !body.audio && !body.image && body.text
+        ? parseStrengthLine(body.text, req.auth.unitPreference, req.auth.timezone ?? "UTC")
+        : null;
+
+    let raw: RawParsed | null = null;
     let transcript: string | undefined;
 
     if (body.audio) {
@@ -156,11 +165,13 @@ export async function aiRoutes(app: FastifyInstance): Promise<void> {
         vocab,
         req.auth.unitPreference,
       );
-    } else {
+    } else if (!fast) {
       raw = await parseFreeform(req.auth.sub, body.text!, vocab, req.auth.unitPreference);
     }
 
-    const result = normalizeParsed(raw, resolve, req.auth.timezone ?? "UTC");
+    const result: ParseResult = fast
+      ? { status: "ok", entry: fast.entry, confidence: fast.confidence }
+      : normalizeParsed(raw!, resolve, req.auth.timezone ?? "UTC");
 
     if (result.status === "rejected") {
       throw rejectToError(result.code, result.reason);

@@ -127,6 +127,9 @@ The seeded review accounts are `coach@ticket.app` and `athlete@ticket.app` with 
 - [ ] The undo toast depends on the new `DELETE /timeline/:id` API route — both halves ship on this branch, so the feature only works once the branch (or its backend part) is deployed.
 - [ ] Undo only covers entries saved in this session. Historical entries still have no delete UI beyond client/block moderation flows.
 
+- [x] Fixed “New back squat PR 6x3 130lbs” parse failure (2026-09-25): a deterministic strength fast path (`mobile/src/ai/strengthFastPath.ts` + `api/src/services/strengthFastPath.ts`, mirrored, same tests) parses “movement AxB weight” lines — including PR words anywhere in the sentence, `lb/lbs/kg/kgs` suffixes, and `x`/`×` notation — before any model call, so a 1B on-device model is never asked to do it. The local and Gemini prompts also gained explicit rules for sets×reps, unit suffixes, and PR-as-context. All five reported cases verified end-to-end against the live API (correct movement, 6×3 @ 58.967 kg, “PR” note on 1–4, none on the control).
+- [ ] The fast path intentionally defers anything with dates, multiple movements, or leftover numbers to the model/server AI (e.g. “Deadlift 5x5 225 then row 3x10 185”, “back squat 130lbs yesterday”) — those still depend on model quality.
+
 ## Standing instruction
 
 Whenever a known limitation, bug, missing feature, or other “still needs to be done” item is found or created while working on this app, add it to this file instead of documenting it only in a response. Keep entries short and specific, sorted into the existing sections.

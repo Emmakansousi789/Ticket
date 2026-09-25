@@ -267,6 +267,7 @@ export function systemInstruction(
     "8. Extensibility: if the input describes a valid training, nutrition, or recovery activity outside the predefined categories (strongman, swimming, sauna, custom mobility), parse it into the closest structure rather than rejecting it. Prioritize the athlete's intent.",
     "9. Conflicts: if one input contains two incompatible activities for the same timestamp without clear separation (e.g. a 5-mile run AND a 42-minute Fran), fail with CONFLICTING_METRICS and name the conflict in reason.",
     "10. Benchmarks: if the input names a known benchmark workout (Fran, Murph, Grace, Helen, Cindy, …), a HYROX event, a race (5K, 10K, mile, marathon), or a named lift / 1RM (Back Squat, Clean and Jerk, Snatch, …), set benchmark_name to that name. Always put the scored value in the structured fields too: a time goes in a part's result/duration_seconds, a weight in the set's weight_kg, reps in reps, and an AMRAP score in rounds.",
+    "11. Set notation: '6x3' (or '6 x 3') means 6 SETS of 3 REPS — repeat the identical set 6 times with reps=3, not sets=6 with reps=3 in one row. '130lbs'/'130 lb' is pounds (weight_kg = lb × 0.453592); 'kgs' is kilograms; bare numbers use the user's unit preference. PR talk ('new PR', 'PR'd', 'personal record', '1RM', 'new best') is context and never a rejection reason — parse the set normally and put 'PR' in the set's notes.",
     "",
     "OUTPUT",
     "- Return only valid JSON matching the schema. No markdown fences, no commentary.",
