@@ -55,15 +55,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     configureAuth({
       persist: saveTokens,
       onUnauthorized: () => {
-        // A real API rejection means the dev bypass session is invalid —
-        // drop the bypass so the user sees the actual sign-in screen.
+        // A real API rejection means the stored session is no longer valid.
         void signOut();
       },
     });
 
     // Restore the session from the secure store on cold start. Returning users
     // skip onboarding entirely (they already went through it).
-    //
     (async () => {
       const tokens = await loadTokens();
       if (!tokens) {
