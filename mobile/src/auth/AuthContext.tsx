@@ -1,7 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { api, configureAuth, setSession } from "../api/client";
 import { clearTokens, loadTokens, saveTokens } from "../api/tokenStorage";
-import { devBypassUser, disableAuthBypass, isAuthBypassActive } from "./devBypass";
+import { DEV_AUTO_LOGIN, devBypassUser, disableAuthBypass, isAuthBypassActive } from "./devBypass";
 import type {
   AuthResponse,
   OnboardingInput,
@@ -41,6 +41,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setState({ status: "signedOut", user: null });
   }, []);
 
+  const signIn = useCallback(async (email: string, password: string) => {
+    const auth = await api<AuthResponse>("/auth/login", {
+      method: "POST",
+      body: { email, password },
+    });
+    await saveTokens(auth.accessToken, auth.refreshToken);
+    setSession(auth.accessToken, auth.refreshToken);
+    setState({ status: "signedIn", user: auth.user });
+  }, []);
+
   useEffect(() => {
     configureAuth({
       persist: saveTokens,
@@ -64,6 +74,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
       const tokens = await loadTokens();
       if (!tokens) {
+        // DEV AUTO-LOGIN: first launch (or cleared session) signs in with the
+        // seeded demo credentials so the app runs as a real account. See devBypass.ts.
+        if (DEV_AUTO_LOGIN) {
+          try {
+            await signIn(DEV_AUTO_LOGIN.email, DEV_AUTO_LOGIN.password);
+          } catch {
+            setState({ status: "signedOut", user: null });
+          }
+          return;
+        }
         setState({ status: "signedOut", user: null });
         return;
       }
@@ -75,17 +95,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         await signOut();
       }
     })();
-  }, [signOut]);
-
-  const signIn = useCallback(async (email: string, password: string) => {
-    const auth = await api<AuthResponse>("/auth/login", {
-      method: "POST",
-      body: { email, password },
-    });
-    await saveTokens(auth.accessToken, auth.refreshToken);
-    setSession(auth.accessToken, auth.refreshToken);
-    setState({ status: "signedIn", user: auth.user });
-  }, []);
+  }, [signIn, signOut]);
 
   // Step 1: create the account (no tokens yet) — returns the
   // `pending_verification` payload so the UI can move to the code step.

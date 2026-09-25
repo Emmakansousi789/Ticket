@@ -13,10 +13,22 @@ import type { Role, UnitPreference, User } from "../api/types";
  * sign-in screen.
  *
  * TO REMOVE FOR LAUNCH: set DEV_AUTH_BYPASS = false (the branches in
- * AuthContext are inert once it is false).
+ * AuthContext are inert once it is false) and DEV_AUTO_LOGIN = null.
  */
 
-export const DEV_AUTH_BYPASS = true;
+export const DEV_AUTH_BYPASS = false;
+
+/**
+ * DEV AUTO-LOGIN: when set (and the bypass above is off), the app signs in
+ * with these real credentials on cold start — real tokens, so every API call
+ * works (coach roster, client detail, notes, …). Seeded demo account; the
+ * simulator has no way to type into the sign-in screen, hence this hook.
+ * Set to null for launch.
+ */
+export const DEV_AUTO_LOGIN: { email: string; password: string } | null = {
+  email: "coach@ticket.app",
+  password: "password123",
+};
 
 let active = DEV_AUTH_BYPASS;
 
