@@ -226,7 +226,8 @@ export function OnboardingScreen() {
 
           {goals.length === 0 ? (
             <Text style={styles.hint}>
-              Optional — e.g. “Back Squat 150 {weightUnit(unitPref)}” or “Fran 4:00”. Add them now or skip.
+              Optional — e.g. “Back Squat 150 {weightUnit(unitPref)}” or “Fran 4:00”. Add them now
+              or skip.
             </Text>
           ) : (
             goals.map((g, i) => (
