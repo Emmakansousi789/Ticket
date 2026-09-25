@@ -86,3 +86,16 @@ test("coach code schema accepts a valid generated-style code", () => {
   assert.equal(result.success, true);
   if (result.success) assert.equal(result.data, "KQ7Z2M");
 });
+
+test("the product word 'athlete' is not an accepted role wire value", () => {
+  // "athlete" is how the product talks about the personal role, but the API
+  // enum is "personal". Accepting "athlete" would fork the enum, so it is
+  // rejected — and the error must name the values that are actually accepted.
+  const result = signupSchema.safeParse({ ...validInput, role: "athlete" });
+  assert.equal(result.success, false);
+  if (!result.success) {
+    const message = result.error.issues.find((i) => i.path.join(".") === "role")?.message;
+    assert.match(message ?? "", /personal/);
+    assert.match(message ?? "", /coach/);
+  }
+});

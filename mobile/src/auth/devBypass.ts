@@ -1,4 +1,4 @@
-import type { Role, UnitPreference, User } from "../api/types";
+import type { User } from "../api/types";
 
 /**
  * Dev auth bypass — lets you test the app without hitting the sign-in /
@@ -73,9 +73,12 @@ export function devBypassUser(): User {
     firstName: "Dev",
     lastName: "Tester",
     phone: null,
-    role: "athlete" as Role,
+    // Must be one of Role ("personal" | "coach"). "athlete" is the product
+    // word for "personal" but is not a valid Role value — a cast here would
+    // hide that from the compiler.
+    role: "personal",
     timezone: "America/Los_Angeles",
-    unitPreference: "imperial" as UnitPreference,
+    unitPreference: "imperial",
     emailVerified: true,
     newsletterOptIn: false,
     heightCm: 178,

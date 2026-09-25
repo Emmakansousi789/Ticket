@@ -17,7 +17,10 @@ export const signupSchema = z
     lastName: z.string().trim().min(1, "Last name is required").max(80),
     phone: z.string().trim().max(40).optional(),
     role: z.enum(["personal", "coach"], {
-      errorMap: () => ({ message: "Role must be athlete (personal) or coach" }),
+      // The accepted wire values are "personal" and "coach". Say so plainly:
+      // sending "athlete" is a common client mistake and a message that only
+      // says "athlete" reads as if "athlete" were valid.
+      errorMap: () => ({ message: 'Role must be "personal" or "coach"' }),
     }),
     timezone: timezoneSchema.optional(),
     newsletterOptIn: z.boolean().default(false),
