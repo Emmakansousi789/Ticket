@@ -1,23 +1,17 @@
-import type { User } from "../api/types";
-
 /**
- * Dev auth bypass — lets you test the app without hitting the sign-in /
- * sign-up screens. The real auth flow is untouched; this only short-circuits
- * the session-restore gate in AuthContext.
+ * Dev auto-login for local testing.
  *
- * HOW IT WORKS: when enabled, AuthProvider reports a fake signed-in user
- * instead of `signedOut`, so the app boots straight into the main tabs.
- * API calls still go to the local server unauthenticated — anything needing
- * a real session will 401, and `onUnauthorized` disables the bypass
- * automatically (see disableAuthBypass) so you land back on the real
- * sign-in screen.
+ * There is deliberately NO dev bypass user in this module any more. It used to
+ * export `devBypassUser()`, a fake signed-in identity ("Dev Tester",
+ * "dev-bypass-user") behind a `DEV_AUTH_BYPASS = false` flag. Because
+ * `AuthContext` imported that function, the flag being false did not help: the
+ * placeholder's strings were compiled into the shipped release bundle. A
+ * disabled flag with a live payload is still a live payload, so the bypass and
+ * its identity were deleted rather than switched off.
  *
- * TO REMOVE FOR LAUNCH: nothing to do for the auto-login — it is now gated on
- * __DEV__ and resolves to null in every release build. DEV_AUTH_BYPASS is
- * already false and the branches in AuthContext are inert while it stays so.
+ * The same trap applies to the credentials below, which is why they are not
+ * here either. See the note on `resolveDevAutoLogin`.
  */
-
-export const DEV_AUTH_BYPASS = false;
 
 export type DevAutoLoginCredentials = { email: string; password: string };
 
@@ -25,11 +19,11 @@ export type DevAutoLoginCredentials = { email: string; password: string };
  * Resolves the auto-login credentials for the current build.
  *
  * The credentials are a *parameter*, deliberately. They used to be a module
- * constant that this exported function returned: because the function is
- * exported, a minifier cannot prove the value is unreachable and the literal
- * survived into the shipped Hermes bundle even with __DEV__ false. Verified by
- * grepping an actual `expo export` artifact. Keeping the literal out of this
- * module is what guarantees it cannot ship.
+ * constant this function returned: because the function is exported, a
+ * minifier cannot prove the value is unreachable and the literal survived into
+ * the shipped Hermes bundle even with __DEV__ false. Verified by grepping an
+ * actual `expo export` artifact. Keeping the literal out of this module is what
+ * guarantees it cannot ship.
  *
  * Fails closed: if `__DEV__` is somehow absent (a non-React-Native context, a
  * bundler quirk) this returns null rather than throwing, because the failure
@@ -48,17 +42,12 @@ function isDevBuild(): boolean {
 }
 
 /**
- * DEV AUTO-LOGIN: when set (and the bypass above is off), the app signs in
- * with these real credentials on cold start — real tokens, so every API call
- * works (coach roster, client detail, notes, …). Seeded demo account; the
- * simulator has no way to type into the sign-in screen, hence this hook.
+ * DEV AUTO-LOGIN: when non-null, the app signs in on cold start so a simulator
+ * — which has no way to type into the sign-in screen — can reach the app.
  *
- * Gated on __DEV__, so it is null in any release build. Previously this was a
- * plain constant that had to be nulled by hand before shipping — a real
- * footgun, since a release build would silently auto-sign-in as the demo
- * coach account.
+ * Null in every committed build, so no release artifact carries a credential.
  */
-export const DEV_AUTO_LOGIN: { email: string; password: string } | null = null;
+export const DEV_AUTO_LOGIN: DevAutoLoginCredentials | null = null;
 
 /**
  * RESTORING AUTO-LOGIN FOR LOCAL TESTING — this file is the wrong place, and
@@ -70,45 +59,8 @@ export const DEV_AUTO_LOGIN: { email: string; password: string } | null = null;
  *   export const DEV_AUTO_LOGIN = resolveDevAutoLogin(
  *     isDevBuild(), DEV_AUTO_LOGIN_CREDENTIALS);
  *
- * Do NOT paste the credentials into this file. Anything referenced from an
- * exported binding lands in the release bundle: this was confirmed by finding
- * the demo account's email in an `expo export` artifact while the auto-login
- * was already `null`.
+ * Do NOT paste the credentials into this file. Anything reachable from an
+ * exported binding lands in the release bundle: that is exactly how the demo
+ * account's email ended up in a shipped artifact, and
+ * `src/ai/bundleSecrets.test.ts` now fails the build if it happens again.
  */
-
-let active = DEV_AUTH_BYPASS;
-
-export function isAuthBypassActive(): boolean {
-  return active;
-}
-
-export function disableAuthBypass(): void {
-  active = false;
-}
-
-/** The placeholder identity the app runs as while the bypass is active. */
-export function devBypassUser(): User {
-  return {
-    id: "dev-bypass-user",
-    email: "dev@ticket.local",
-    displayName: "Dev Tester",
-    firstName: "Dev",
-    lastName: "Tester",
-    phone: null,
-    // Must be one of Role ("personal" | "coach"). "athlete" is the product
-    // word for "personal" but is not a valid Role value — a cast here would
-    // hide that from the compiler.
-    role: "personal",
-    timezone: "America/Los_Angeles",
-    unitPreference: "imperial",
-    emailVerified: true,
-    newsletterOptIn: false,
-    heightCm: 178,
-    weightKg: null,
-    coachingDetails: null,
-    healthConsentAgreedAt: null,
-    avatarUrl: null,
-    macroGoals: null,
-    createdAt: new Date().toISOString(),
-  };
-}

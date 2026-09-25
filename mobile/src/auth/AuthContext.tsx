@@ -1,7 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { api, configureAuth, setSession } from "../api/client";
 import { clearTokens, loadTokens, saveTokens } from "../api/tokenStorage";
-import { DEV_AUTO_LOGIN, devBypassUser, disableAuthBypass, isAuthBypassActive } from "./devBypass";
+import { DEV_AUTO_LOGIN } from "./devBypass";
 import type {
   AuthResponse,
   OnboardingInput,
@@ -57,7 +57,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       onUnauthorized: () => {
         // A real API rejection means the dev bypass session is invalid —
         // drop the bypass so the user sees the actual sign-in screen.
-        if (isAuthBypassActive()) disableAuthBypass();
         void signOut();
       },
     });
@@ -65,13 +64,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     // Restore the session from the secure store on cold start. Returning users
     // skip onboarding entirely (they already went through it).
     //
-    // DEV AUTH BYPASS: while enabled, skip the sign-in gate entirely and
-    // boot straight into the main tabs as a fake user. See devBypass.ts.
     (async () => {
-      if (isAuthBypassActive()) {
-        setState({ status: "signedIn", user: devBypassUser() });
-        return;
-      }
       const tokens = await loadTokens();
       if (!tokens) {
         // DEV AUTO-LOGIN: first launch (or cleared session) signs in with the

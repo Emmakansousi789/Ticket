@@ -33,3 +33,7 @@ android/app/build/
 
 # Dev tooling: live simulator mirror (screenshots regenerated every second)
 preview/_sim.png
+
+# Local-only dev credentials for on-device auto-login. Never commit these:
+# see mobile/src/auth/devBypass.ts for how to use them.
+mobile/src/auth/devAutoLogin.local.ts
