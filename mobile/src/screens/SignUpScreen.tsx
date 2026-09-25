@@ -15,7 +15,7 @@ import { ApiError } from "../api/client";
 import type { Role } from "../api/types";
 import { deviceTimeZone } from "../lib/dates";
 import { isSignupValid, validateSignup } from "../lib/signupValidation";
-import { Button, ErrorBanner, Screen, TextField, Title } from "../components/UI";
+import { Button, ErrorBanner, Screen, TextField, Title } from "../components/ui";
 import { colors, fonts, radius, spacing, type as typeScale } from "../theme";
 import type { AuthStackParamList } from "../navigation/types";
 

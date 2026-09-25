@@ -1,5 +1,4 @@
 import type { TimelineEntry } from "../api/types";
-import { isoDayKey } from "./dates";
 
 /**
  * "Dips" detection for the daily summary card: compare today's wearable
@@ -30,6 +29,10 @@ function numberOf(v: unknown): number | null {
   return typeof v === "number" && Number.isFinite(v) && v > 0 ? v : null;
 }
 
+function dayKey(date: Date): string {
+  return date.toISOString().slice(0, 10);
+}
+
 /** Extract the metric's value from a health entry payload (provider-varying keys). */
 function metricValue(entryType: string, payload: Record<string, unknown>): number | null {
   if (entryType === "sleep") {
@@ -53,7 +56,7 @@ function metricValue(entryType: string, payload: Record<string, unknown>): numbe
 }
 
 function shiftDay(key: string, delta: number): string {
-  return isoDayKey(new Date(new Date(`${key}T00:00:00Z`).getTime() + delta * DAY_MS));
+  return dayKey(new Date(new Date(`${key}T00:00:00Z`).getTime() + delta * DAY_MS));
 }
 
 /**

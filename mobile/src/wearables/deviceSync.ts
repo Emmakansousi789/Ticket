@@ -1,5 +1,4 @@
 import { api } from "../api/client";
-import { isoDayKey } from "../lib/dates";
 
 /**
  * On-device health readers. Apple HealthKit (iOS) and Google Health Connect
@@ -26,8 +25,10 @@ const INGEST_PATH: Record<"apple_health" | "google_health_connect", string> = {
   google_health_connect: "/wearables/google-health-connect/ingest",
 };
 
-function deviceDayKey(value: string | number): string {
-  return isoDayKey(value, isoDayKey(new Date()));
+function dayKey(isoOrMs: string | number): string {
+  const d = typeof isoOrMs === "number" ? new Date(isoOrMs) : new Date(isoOrMs);
+  if (Number.isNaN(d.getTime())) return new Date().toISOString().slice(0, 10);
+  return d.toISOString().slice(0, 10);
 }
 
 async function postSamples(
@@ -109,7 +110,7 @@ async function syncAppleHealth(): Promise<DeviceSample[]> {
     const endMs = new Date(s.endDate).getTime();
     samples.push({
       type: "sleep",
-      entryDate: deviceDayKey(s.startDate),
+      entryDate: dayKey(s.startDate),
       externalId: `hk-sleep-${s.startDate}-${s.endDate}`,
       data: {
         stage: s.value,
@@ -122,7 +123,7 @@ async function syncAppleHealth(): Promise<DeviceSample[]> {
   for (const h of hr ?? []) {
     samples.push({
       type: "heart_rate",
-      entryDate: deviceDayKey(h.startDate),
+      entryDate: dayKey(h.startDate),
       externalId: `hk-hr-${h.startDate}`,
       data: { bpm: h.value },
     });
@@ -132,7 +133,7 @@ async function syncAppleHealth(): Promise<DeviceSample[]> {
   for (const r of resting ?? []) {
     samples.push({
       type: "resting_heart_rate",
-      entryDate: deviceDayKey(r.date ?? r.startDate),
+      entryDate: dayKey(r.date ?? r.startDate),
       externalId: `hk-rhr-${r.date ?? r.startDate}`,
       data: { bpm: r.value },
     });
@@ -145,7 +146,7 @@ async function syncAppleHealth(): Promise<DeviceSample[]> {
   for (const s of steps ?? []) {
     samples.push({
       type: "steps",
-      entryDate: deviceDayKey(s.startDate ?? s.date),
+      entryDate: dayKey(s.startDate ?? s.date),
       externalId: `hk-steps-${s.startDate ?? s.date}`,
       data: { count: s.value },
     });
@@ -158,7 +159,7 @@ async function syncAppleHealth(): Promise<DeviceSample[]> {
   for (const e of energy ?? []) {
     samples.push({
       type: "active_energy",
-      entryDate: deviceDayKey(e.startDate ?? e.date),
+      entryDate: dayKey(e.startDate ?? e.date),
       externalId: `hk-energy-${e.startDate ?? e.date}`,
       data: { kcal: e.value },
     });
@@ -172,7 +173,7 @@ async function syncAppleHealth(): Promise<DeviceSample[]> {
   for (const w of workouts ?? []) {
     samples.push({
       type: "workout",
-      entryDate: deviceDayKey(w.startDate ?? w.start),
+      entryDate: dayKey(w.startDate ?? w.start),
       externalId: `hk-workout-${w.id ?? w.startDate}`,
       data: { activityType: w.activityType, durationSeconds: w.duration },
     });
@@ -222,7 +223,7 @@ async function syncHealthConnect(): Promise<DeviceSample[]> {
     const endMs = new Date(s.endTime).getTime();
     samples.push({
       type: "sleep",
-      entryDate: deviceDayKey(s.startTime),
+      entryDate: dayKey(s.startTime),
       externalId: `ghc-sleep-${s.metadata?.id ?? s.startTime}`,
       data: { durationSeconds: Math.max(0, Math.round((endMs - startMs) / 1000)) },
     });
@@ -232,7 +233,7 @@ async function syncHealthConnect(): Promise<DeviceSample[]> {
   for (const s of steps) {
     samples.push({
       type: "steps",
-      entryDate: deviceDayKey(s.startTime),
+      entryDate: dayKey(s.startTime),
       externalId: `ghc-steps-${s.metadata?.id ?? s.startTime}`,
       data: { count: s.count },
     });
@@ -242,7 +243,7 @@ async function syncHealthConnect(): Promise<DeviceSample[]> {
   for (const e of energy) {
     samples.push({
       type: "active_energy",
-      entryDate: deviceDayKey(e.startTime),
+      entryDate: dayKey(e.startTime),
       externalId: `ghc-energy-${e.metadata?.id ?? e.startTime}`,
       data: { kcal: e.energy },
     });
@@ -252,7 +253,7 @@ async function syncHealthConnect(): Promise<DeviceSample[]> {
   for (const r of rhr) {
     samples.push({
       type: "resting_heart_rate",
-      entryDate: deviceDayKey(r.time),
+      entryDate: dayKey(r.time),
       externalId: `ghc-rhr-${r.metadata?.id ?? r.time}`,
       data: { bpm: r.beatsPerMinute },
     });

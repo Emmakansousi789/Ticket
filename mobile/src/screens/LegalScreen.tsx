@@ -1,7 +1,7 @@
 import React from "react";
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
-import { Screen, Title } from "../components/UI";
+import { Screen, Title } from "../components/ui";
 import { colors, fonts, radius, spacing, type as typeScale } from "../theme";
 import { SUPPORT_EMAIL, TERMS_URL, PRIVACY_POLICY_URL } from "../legal";
 import type { AuthStackParamList, RootStackParamList } from "../navigation/types";

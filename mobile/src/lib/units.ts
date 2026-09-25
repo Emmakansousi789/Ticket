@@ -32,3 +32,4 @@ export function formatWeight(kg: number, pref: UnitPreference): string {
   if (pref === "imperial") return `${Math.round(kg * LB_PER_KG)} lb`;
   return `${Number(kg.toFixed(1))} kg`;
 }
+

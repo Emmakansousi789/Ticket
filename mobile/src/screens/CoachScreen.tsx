@@ -19,7 +19,7 @@ import { api, ApiError } from "../api/client";
 import type { CoachClient } from "../api/types";
 import { AppHeader } from "../components/AppHeader";
 import { SwipeableRow } from "../components/SwipeableRow";
-import { EmptyState, ErrorBanner, Muted, Screen } from "../components/UI";
+import { EmptyState, ErrorBanner, Muted, Screen } from "../components/ui";
 import { CoachSkeleton } from "../components/Skeleton";
 import { KettlebellIndicator } from "../components/KettlebellRefresh";
 import { scheduleCoachNudges } from "../notifications/service";

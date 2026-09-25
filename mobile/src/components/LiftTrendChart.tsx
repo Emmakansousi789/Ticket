@@ -1,6 +1,6 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { Card, Muted } from "./UI";
+import { Card, Muted } from "./ui";
 import type { StrengthLift } from "../api/types";
 import { colors, radius, spacing, type as typeScale } from "../theme";
 

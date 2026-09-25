@@ -3,7 +3,7 @@ import { KeyboardAvoidingView, Platform, StyleSheet, Text, View } from "react-na
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useAuth } from "../auth/AuthContext";
 import { ApiError } from "../api/client";
-import { Button, ErrorBanner, Screen, TextField, Title } from "../components/UI";
+import { Button, ErrorBanner, Screen, TextField, Title } from "../components/ui";
 import { colors, fonts, spacing, type as typeScale } from "../theme";
 import type { AuthStackParamList } from "../navigation/types";
 

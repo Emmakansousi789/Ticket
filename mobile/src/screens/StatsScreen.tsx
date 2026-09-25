@@ -37,12 +37,12 @@ import {
   Pill,
   Screen,
   TextField,
-} from "../components/UI";
+} from "../components/ui";
 import { StatsSkeleton } from "../components/Skeleton";
 import { KettlebellIndicator } from "../components/KettlebellRefresh";
 import { NotebookEmpty } from "../components/NotebookEmpty";
-import { GoalCard } from "../components/Goals";
-import { BenchmarkCard } from "../components/Benchmarks";
+import { GoalCard } from "../components/goals";
+import { BenchmarkCard } from "../components/benchmarks";
 import { ManageNavigation } from "../components/ManageNavigation";
 import { LiftTrendChart } from "../components/LiftTrendChart";
 import {

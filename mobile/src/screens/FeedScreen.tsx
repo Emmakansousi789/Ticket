@@ -16,7 +16,7 @@ import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { api } from "../api/client";
 import type { TimelineEntry } from "../api/types";
 import { AppHeader } from "../components/AppHeader";
-import { Card, EmptyState, Muted, Screen } from "../components/UI";
+import { Card, EmptyState, Muted, Screen } from "../components/ui";
 import { usePreferences } from "../preferences/PreferencesContext";
 import { FeedSkeleton } from "../components/Skeleton";
 import { KettlebellIndicator } from "../components/KettlebellRefresh";
@@ -25,10 +25,13 @@ import { formatPr } from "../lib/formatters";
 import { colors, radius, spacing, type as typeScale } from "../theme";
 import type { RootStackParamList } from "../navigation/types";
 import { errorMessage } from "../lib/errors";
-import { shortDate } from "../lib/dates";
 
 if (Platform.OS === "android" && UIManager.setLayoutAnimationEnabledExperimental) {
   UIManager.setLayoutAnimationEnabledExperimental(true);
+}
+
+function dayKey(iso: string): string {
+  return iso.slice(0, 10);
 }
 
 function dayLabel(dateStr: string): string {
@@ -134,7 +137,7 @@ export function FeedScreen() {
 
   const grouped = new Map<string, TimelineEntry[]>();
   for (const e of entries) {
-    const dk = shortDate(e.entryDate);
+    const dk = dayKey(e.entryDate);
     const arr = grouped.get(dk) ?? [];
     arr.push(e);
     grouped.set(dk, arr);

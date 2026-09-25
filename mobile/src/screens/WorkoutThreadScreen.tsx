@@ -6,7 +6,7 @@ import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { api } from "../api/client";
 import type { WorkoutThreadHistory } from "../api/types";
 import { AppHeader } from "../components/AppHeader";
-import { Card, EmptyState, ErrorBanner, Muted, Screen } from "../components/UI";
+import { Card, EmptyState, ErrorBanner, Muted, Screen } from "../components/ui";
 import { ProgressStory } from "../components/ProgressStory";
 import { colors, radius, spacing, type as typeScale } from "../theme";
 import type { RootStackParamList } from "../navigation/types";

@@ -13,9 +13,9 @@ import { Feather } from "@expo/vector-icons";
 import { useAuth } from "../auth/AuthContext";
 import { markWalkthroughSeen } from "../lib/walkthrough";
 import { secureStore } from "../lib/walkthroughStorage";
-import { Screen } from "../components/UI";
+import { Screen } from "../components/ui";
 import { colors, fonts, radius, shadows, spacing, type as typeScale } from "../theme";
-import type { FeatherName } from "../components/UI";
+import type { FeatherName } from "../components/ui";
 
 type Slide = { icon: FeatherName; title: string; body: string };
 

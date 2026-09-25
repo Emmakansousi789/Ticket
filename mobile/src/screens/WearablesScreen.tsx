@@ -6,7 +6,7 @@ import { api, ApiError } from "../api/client";
 import type { WearableProvider } from "../api/types";
 import { useWearables } from "../wearables/WearableContext";
 import { syncDevice } from "../wearables/deviceSync";
-import { Button, Card, ErrorBanner, Muted, Pill, Screen, Title } from "../components/UI";
+import { Button, Card, ErrorBanner, Muted, Pill, Screen, Title } from "../components/ui";
 import { colors, spacing, type as typeScale } from "../theme";
 
 type ProviderDef = {
