@@ -18,6 +18,7 @@ import { secureStore } from "../lib/walkthroughStorage";
 import { Button, ErrorBanner, Screen, TextField, Title } from "../components/ui";
 import { colors, fonts, radius, spacing, type as typeScale } from "../theme";
 import type { OnboardingStackParamList } from "../navigation/types";
+import { toKg, weightUnit } from "../lib/units";
 
 const GOAL_TYPES: Array<{ value: GoalType; label: string }> = [
   { value: "lift", label: "Lift" },
@@ -35,11 +36,11 @@ type GoalDraft = {
   current: string;
 };
 
-const emptyGoal = (): GoalDraft => ({
+const emptyGoal = (pref: UnitPreference): GoalDraft => ({
   type: "lift",
   name: "",
   target: "",
-  unit: "kg",
+  unit: weightUnit(pref),
   current: "",
 });
 
@@ -53,7 +54,7 @@ export function OnboardingScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<OnboardingStackParamList>>();
   const isCoach = user?.role === "coach";
 
-  const [unitPref, setUnitPref] = useState<UnitPreference>(user?.unitPreference ?? "metric");
+  const [unitPref, setUnitPref] = useState<UnitPreference>(user?.unitPreference ?? "imperial");
   const [height, setHeight] = useState("");
   const [weight, setWeight] = useState("");
   const [coachingDetails, setCoachingDetails] = useState("");
@@ -72,14 +73,27 @@ export function OnboardingScreen() {
     // Parse optional metrics.
     const heightNum = height.trim() ? num(height) : null;
     const weightNum = weight.trim() ? num(weight) : null;
-    if (height.trim() && (heightNum == null || heightNum <= 0 || heightNum > 300)) {
-      setError("Height must be a number in cm (e.g. 178)");
+    if (
+      height.trim() &&
+      (heightNum == null || heightNum <= 0 || heightNum > (unitPref === "imperial" ? 120 : 300))
+    ) {
+      setError(
+        `Height must be a number in ${unitPref === "imperial" ? "inches" : "cm"} (e.g. ${unitPref === "imperial" ? "70" : "178"})`,
+      );
       return;
     }
-    if (weight.trim() && (weightNum == null || weightNum <= 0 || weightNum > 500)) {
-      setError("Weight must be a number in kg (e.g. 82)");
+    if (
+      weight.trim() &&
+      (weightNum == null || weightNum <= 0 || weightNum > (unitPref === "imperial" ? 1_100 : 500))
+    ) {
+      setError(
+        `Weight must be a number in ${unitPref === "imperial" ? "lb" : "kg"} (e.g. ${unitPref === "imperial" ? "181" : "82"})`,
+      );
       return;
     }
+    const heightCm =
+      heightNum == null ? undefined : unitPref === "imperial" ? heightNum * 2.54 : heightNum;
+    const weightKg = weightNum == null ? undefined : toKg(weightNum, unitPref);
 
     // Parse goals; skip nothing — a goal needs a name and a target.
     const parsedGoals: OnboardingGoalInput[] = [];
@@ -103,7 +117,7 @@ export function OnboardingScreen() {
         type: g.type,
         name: g.name.trim(),
         targetValue: target,
-        targetUnit: g.unit.trim() || "kg",
+        targetUnit: g.unit.trim() || weightUnit(unitPref),
         currentValue: current ?? undefined,
       });
     }
@@ -112,8 +126,8 @@ export function OnboardingScreen() {
     try {
       await completeOnboarding({
         unitPreference: unitPref,
-        heightCm: heightNum ?? undefined,
-        weightKg: weightNum ?? undefined,
+        heightCm,
+        weightKg,
         coachingDetails: isCoach && coachingDetails.trim() ? coachingDetails.trim() : undefined,
         goals: parsedGoals.length ? parsedGoals : undefined,
         coachCode: !isCoach && coachCode.trim() ? coachCode.trim() : undefined,
@@ -202,14 +216,17 @@ export function OnboardingScreen() {
 
           <View style={styles.sectionHeader}>
             <Text style={styles.sectionLabel}>Starting PRs &amp; goals</Text>
-            <Pressable onPress={() => setGoals((gs) => [...gs, emptyGoal()])} style={styles.addBtn}>
+            <Pressable
+              onPress={() => setGoals((gs) => [...gs, emptyGoal(unitPref)])}
+              style={styles.addBtn}
+            >
               <Text style={styles.addBtnText}>+ Add</Text>
             </Pressable>
           </View>
 
           {goals.length === 0 ? (
             <Text style={styles.hint}>
-              Optional — e.g. “Back Squat 150 kg” or “Fran 4:00”. Add them now or skip.
+              Optional — e.g. “Back Squat 150 {weightUnit(unitPref)}” or “Fran 4:00”. Add them now or skip.
             </Text>
           ) : (
             goals.map((g, i) => (
@@ -262,7 +279,7 @@ export function OnboardingScreen() {
                       label="Unit"
                       value={g.unit}
                       onChangeText={(v) => setGoal(i, { unit: v })}
-                      placeholder="kg"
+                      placeholder={weightUnit(unitPref)}
                     />
                   </View>
                   <View style={styles.col}>

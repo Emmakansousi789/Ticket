@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { checkInMessage, daysSince, inactivityNudges, weeklySummaryDue } from "./notifications.js";
+import {
+  checkInMessage,
+  daysSince,
+  inactivityNudges,
+  newInactivityNudges,
+  weeklySummaryDue,
+} from "./notifications.js";
 
 const NOW = new Date("2026-08-21T12:00:00Z");
 
@@ -37,6 +43,23 @@ test("inactivityNudges respects a custom threshold", () => {
     NOW,
   );
   assert.equal(nudges.length, 0);
+});
+
+test("inactivity nudges are emitted once per unchanged inactivity episode", () => {
+  const nudge = {
+    clientId: "a",
+    name: "Demo Athlete",
+    daysInactive: 8,
+    lastLoggedAt: "2026-08-13T12:00:00Z",
+  };
+  assert.equal(newInactivityNudges([nudge], {}).length, 1);
+  assert.equal(newInactivityNudges([nudge], { a: nudge.lastLoggedAt }).length, 0);
+  assert.equal(
+    newInactivityNudges([{ ...nudge, lastLoggedAt: "2026-08-20T12:00:00Z" }], {
+      a: nudge.lastLoggedAt,
+    }).length,
+    1,
+  );
 });
 
 test("weeklySummaryDue is true when never sent", () => {

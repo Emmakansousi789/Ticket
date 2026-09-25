@@ -1,8 +1,9 @@
 import * as Notifications from "expo-notifications";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Platform } from "react-native";
 import { api } from "../api/client";
 import type { NotificationPrefs } from "../api/types";
-import { checkInMessage, inactivityNudges } from "../lib/notifications";
+import { checkInMessage, inactivityNudges, newInactivityNudges } from "../lib/notifications";
 
 /**
  * Device binding for automated nudges. The pure decision logic lives in
@@ -87,8 +88,14 @@ export async function registerPushTokenWithServer(): Promise<void> {
   }
 }
 
+const INACTIVITY_STATE_KEY = "ticket.notifications.inactivity.v1";
+let inactivityScheduleInFlight: Promise<void> | null = null;
+
 /** Schedule a one-shot check-in nudge for a single inactive client. */
-export async function scheduleInactivityNudge(name: string, daysInactive: number): Promise<void> {
+export async function scheduleInactivityNudge(
+  name: string,
+  daysInactive: number,
+): Promise<boolean> {
   try {
     await Notifications.scheduleNotificationAsync({
       content: {
@@ -101,8 +108,10 @@ export async function scheduleInactivityNudge(name: string, daysInactive: number
         repeats: false,
       },
     });
+    return true;
   } catch {
     // scheduling is best-effort; never block the caller
+    return false;
   }
 }
 
@@ -114,14 +123,38 @@ export async function scheduleCoachNudges(
   clients: Array<{ id: string; name: string; lastLoggedAt: string | null }>,
   thresholdDays = 3,
 ): Promise<void> {
-  const prefs = await loadNotificationPrefs();
-  if (!shouldNotify(prefs, "inactivity")) return;
-  const granted = await ensureNotificationPermissions();
-  if (!granted) return;
-  const nudges = inactivityNudges(clients, thresholdDays);
-  for (const n of nudges) {
-    await scheduleInactivityNudge(n.name, n.daysInactive);
-  }
+  if (inactivityScheduleInFlight) return inactivityScheduleInFlight;
+  inactivityScheduleInFlight = (async () => {
+    const prefs = await loadNotificationPrefs();
+    if (!shouldNotify(prefs, "inactivity")) return;
+    const granted = await ensureNotificationPermissions();
+    if (!granted) return;
+
+    let previous: Record<string, string | null> = {};
+    try {
+      const raw = await AsyncStorage.getItem(INACTIVITY_STATE_KEY);
+      const parsed: unknown = raw ? JSON.parse(raw) : null;
+      if (parsed && typeof parsed === "object") previous = parsed as Record<string, string | null>;
+    } catch {
+      // Corrupt/missing state is treated as no prior notification.
+    }
+
+    const nudges = newInactivityNudges(inactivityNudges(clients, thresholdDays), previous);
+    const next = { ...previous };
+    for (const n of nudges) {
+      if (await scheduleInactivityNudge(n.name, n.daysInactive)) {
+        next[n.clientId] = n.lastLoggedAt;
+      }
+    }
+    try {
+      await AsyncStorage.setItem(INACTIVITY_STATE_KEY, JSON.stringify(next));
+    } catch {
+      // Best-effort; the in-flight guard still prevents duplicate scheduling.
+    }
+  })().finally(() => {
+    inactivityScheduleInFlight = null;
+  });
+  return inactivityScheduleInFlight;
 }
 
 /**

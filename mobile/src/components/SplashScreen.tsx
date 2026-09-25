@@ -48,7 +48,15 @@ export function SplashScreen() {
           styles.splashLogo,
           shadows.button,
           {
-            transform: [{ scale: logo.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] }) }],
+            transform: [
+              {
+                scale: logo.interpolate({
+                  inputRange: [0, 1],
+                  outputRange: [0.6, 1],
+                  extrapolate: "extend",
+                }),
+              },
+            ],
           },
         ]}
       >

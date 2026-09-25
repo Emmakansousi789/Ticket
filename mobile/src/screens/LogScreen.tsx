@@ -144,7 +144,7 @@ export function LogScreen() {
   // placeholder refresh. Runs after `busy` clears so the input accepts focus.
   useEffect(() => {
     if (!postSave || busy) return;
-    const unit = user?.unitPreference ?? "metric";
+    const unit = user?.unitPreference ?? "imperial";
     if (postSave.prCount > 0) haptics.pr();
     else haptics.setLogged();
     void playPenScratch();
@@ -158,6 +158,8 @@ export function LogScreen() {
     void loadRecent();
     setPostSave(null);
   }, [postSave, busy, loadRecent, user?.unitPreference]);
+
+  const dismissUndo = useCallback(() => setUndo(null), []);
 
   // Undo the just-saved entry: DELETE it, drop its chat line, refresh.
   const undoLast = useCallback(async () => {
@@ -209,7 +211,7 @@ export function LogScreen() {
       push("user", echo);
       try {
         if (source === "ai_chat" && typeof payload.text === "string") {
-          const local = await parseText(payload.text, user?.unitPreference ?? "metric");
+          const local = await parseText(payload.text, user?.unitPreference ?? "imperial");
           if (local) {
             if (local.status === "ok") {
               await saveConfirmed(local.entry, local.confidence, source);
@@ -419,7 +421,7 @@ export function LogScreen() {
       <UndoToast
         label={undo?.label ?? null}
         onUndo={() => void undoLast()}
-        onDismissed={() => setUndo(null)}
+        onDismissed={dismissUndo}
       />
 
       {/* Input bar always visible at the bottom */}

@@ -2,7 +2,19 @@
 
 **Current status: NOT READY TO SUBMIT.** The application code and Metro bundle checks are in place, but release signing, production configuration, store metadata, native health testing, and final legal assets are still required. This section is the finish-line checklist; it is not a substitute for App Store Connect or Play Console policy review.
 
-## Recently completed (2026-09-18, second pass)
+## Recently completed (2026-09-24, micro-interaction verification pass)
+
+- [x] Full micro-interaction audit: fixed Feed/Stats pull-to-refresh state (both now set `loading=true` on every reload so the kettlebell actually activates), corrected splash overshoot interpolation so the logo exceeds 1.0 before springing back, stabilized the undo-toast dismissal callback, and added real tab icons to the existing selection bounce. Greeting, skeletons, streak milestones, PR celebration, stack transitions, notebook empty states, and sound/haptic wiring remain implemented and pass code/unit verification.
+- [ ] Real-device verification still required for audible pen scratch and haptic intensity/timing; iOS Simulator does not provide reliable haptic/audio feedback. The Freebuff simulator mirror is screenshot-only and cannot forward pull/tap gestures, so drag-to-refresh, focus transitions, toast timing, and confetti motion must be checked by interacting with the Simulator.app window directly. Start each pull from the top of Feed/Stats/Coach, drag downward past the threshold, and release.
+
+
+- [x] Coach inactivity nudges now persist a per-client last-log timestamp and schedule only once for that inactivity episode. Focus refreshes, hot reloads, and repeated roster loads no longer stack duplicate five-second local notifications; a new client log starts a new episode. This was an existing bug in the original notification implementation (`b161612`), unrelated to the unit-preference branch work.
+
+
+- [x] Per-user weight preference: onboarding now defaults to imperial (lb), converts entered body weight and height to canonical storage units, and Account Settings can switch lb/kg later. All stored workout weights, e1RM, and PR values remain canonical kg; conversion happens only at display/input boundaries so PR comparisons remain apples-to-apples and historical data does not accumulate rounding drift. Migration `0022_unit_default_imperial.sql` changes the database default to imperial; existing explicit metric users are preserved. Mobile/API typechecks and tests pass (162 API, 111 mobile).
+- [ ] Apply migration `0022_unit_default_imperial.sql` to the local/production database and verify the default for newly created users; the migration file is present in the working tree but was not applied here.
+- [ ] Run the real iOS simulator coach flow end-to-end after the unit changes (coach roster/client detail and Account unit toggle), not just unit tests.
+
 
 - [x] HYROX seed applied to the local DB: all 5 race stations confirmed queryable (Sled Push, Sled Pull, Farmers Carry, Sandbag Lunges, Burpee Broad Jumps + aliases); migrations 0019–0020 also caught up. Log "bbj 50ft" or "farmers walk 70lb" and it parses.
 - [x] FreeBuff → Ticket RLS rename: migration `0021_rls_rename_ticket.sql` recreates every policy against new `ticket_user_id()`/`ticket_can_view()` helpers and drops the legacy `freebuff_*` functions (including the two latecomer policies on `user_ai_settings` and `goals` from migrations 0005/0006). Applied + verified live: login and timeline read paths flow through the new policies. Crypto AAD intentionally stays `freebuff:dek` (renaming would orphan encrypted secrets).

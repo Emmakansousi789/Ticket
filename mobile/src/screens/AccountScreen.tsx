@@ -21,7 +21,13 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "../auth/AuthContext";
 import { usePreferences } from "../preferences/PreferencesContext";
 import { api, apiUpload, ApiError } from "../api/client";
-import type { LinkedCoach, NotificationFrequency, NotificationPrefs, User } from "../api/types";
+import type {
+  LinkedCoach,
+  NotificationFrequency,
+  NotificationPrefs,
+  UnitPreference,
+  User,
+} from "../api/types";
 import { Button, Card, Muted, Pill, Screen, TextField } from "../components/ui";
 import { HealthConsentModal } from "../components/HealthConsentModal";
 import { exportAndShareData } from "../lib/exportData";
@@ -74,6 +80,7 @@ export function AccountScreen() {
     frequency: "weekly",
   });
   const [notifBusy, setNotifBusy] = useState(false);
+  const [unitBusy, setUnitBusy] = useState(false);
 
   // Sound effects — opt-in, default off. Haptics are always on.
   const [soundOn, setSoundOn] = useState(false);
@@ -112,6 +119,25 @@ export function AccountScreen() {
       if (!isCoach) void loadCoach();
     }, [isCoach, loadNotifPrefs, loadCoach]),
   );
+
+  const saveUnitPreference = async (unitPreference: UnitPreference) => {
+    if (unitPreference === (user?.unitPreference ?? "imperial") || unitBusy) return;
+    setUnitBusy(true);
+    try {
+      const res = await api<{ user: User }>("/auth/profile", {
+        method: "PATCH",
+        body: { unitPreference },
+      });
+      updateUser(res.user);
+    } catch (err) {
+      Alert.alert(
+        "Could not update units",
+        err instanceof ApiError ? err.message : "Please try again.",
+      );
+    } finally {
+      setUnitBusy(false);
+    }
+  };
 
   const saveNotifPrefs = async (patch: Partial<NotificationPrefs>) => {
     const next = { ...notifPrefs, ...patch };
@@ -465,6 +491,27 @@ export function AccountScreen() {
         )}
 
         {connectError ? <Text style={styles.errMsg}>{connectError}</Text> : null}
+
+        <Card>
+          <Text style={styles.sectionTitle}>Weight units</Text>
+          <Muted>Choose how weights are shown and how unit-less logs are interpreted.</Muted>
+          <View style={styles.prefRow}>
+            <View style={styles.linkInfo}>
+              <Text style={styles.deviceLabel}>Use pounds (lb)</Text>
+              <Text style={styles.prefHint}>
+                Existing logs convert automatically; no data is changed.
+              </Text>
+            </View>
+            <Switch
+              value={(user?.unitPreference ?? "imperial") === "imperial"}
+              onValueChange={(v) => void saveUnitPreference(v ? "imperial" : "metric")}
+              disabled={unitBusy}
+              trackColor={{ false: colors.border, true: colors.accent }}
+              thumbColor={colors.onAccent}
+              accessibilityLabel="Use pounds for weights"
+            />
+          </View>
+        </Card>
 
         <Card>
           <Text style={styles.sectionTitle}>Notifications</Text>

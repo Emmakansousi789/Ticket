@@ -34,8 +34,8 @@ function workout(parts: WorkoutPart[], title: string | null = "Strength"): Parse
   return { entryType: "workout", entryDate: "2026-09-24", title, notes: null, parts };
 }
 
-test("formats weight and reps in kg by default", () => {
-  assert.equal(formatSetLine(set()), "Back squat · 5×100 kg");
+test("formats weight and reps in lb by default", () => {
+  assert.equal(formatSetLine(set()), "Back squat · 5×220 lb");
 });
 
 test("converts to lb for imperial users", () => {
@@ -44,7 +44,7 @@ test("converts to lb for imperial users", () => {
 
 test("handles reps-only and weight-only sets", () => {
   assert.equal(formatSetLine(set({ weightKg: null, reps: 20 })), "Back squat · 20 reps");
-  assert.equal(formatSetLine(set({ weightKg: 60, reps: null })), "Back squat · 60 kg");
+  assert.equal(formatSetLine(set({ weightKg: 60, reps: null }), "metric"), "Back squat · 60 kg");
   assert.equal(formatSetLine(set({ weightKg: null, reps: null })), "Back squat");
 });
 
@@ -53,11 +53,14 @@ test("firstSetLine finds the first real set across parts", () => {
     part([set({ movement: "", weightKg: null, reps: null })]),
     part([set({ movement: "Clean", reps: 3, weightKg: 60 })]),
   ]);
-  assert.equal(firstSetLine(entry), "Clean · 3×60 kg");
+  assert.equal(firstSetLine(entry, "metric"), "Clean · 3×60 kg");
 });
 
 test("describeLoggedEntry labels every entry type", () => {
-  assert.equal(describeLoggedEntry(workout([part([set()])])), "Logged Back squat · 5×100 kg");
+  assert.equal(
+    describeLoggedEntry(workout([part([set()])]), "metric"),
+    "Logged Back squat · 5×100 kg",
+  );
   assert.equal(
     describeLoggedEntry(workout([part([set({ weightKg: null, reps: null })])], "Empty-ish")),
     "Logged Back squat",

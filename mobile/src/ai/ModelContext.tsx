@@ -44,10 +44,13 @@ export function ModelProvider({ children }: { children: React.ReactNode }) {
     }
   }, [model.status]);
 
-  const parseText = useCallback(async (text: string, unitPreference: UnitPreference = "metric") => {
-    const { parseTextLocal } = await import("./localInference");
-    return parseTextLocal(text, unitPreference);
-  }, []);
+  const parseText = useCallback(
+    async (text: string, unitPreference: UnitPreference = "imperial") => {
+      const { parseTextLocal } = await import("./localInference");
+      return parseTextLocal(text, unitPreference);
+    },
+    [],
+  );
 
   const value = useMemo(
     () => ({ ...model, startDownload, parseText }),

@@ -52,6 +52,9 @@ const profileSchema = z.object({
   lastName: z.string().trim().max(80).optional(),
   phone: z.string().trim().max(40).optional(),
   macroGoals: z.union([macroGoalsSchema, z.null()]).optional(),
+  // Weight display unit. Storage stays canonical kg; this only picks how
+  // weights are presented (and how unit-less input like "225" is read).
+  unitPreference: z.enum(["metric", "imperial"]).optional(),
 });
 
 export function publicUser(u: typeof users.$inferSelect) {
@@ -267,6 +270,7 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
       if (body.lastName !== undefined) updates.lastName = body.lastName || null;
       if (body.phone !== undefined) updates.phone = body.phone || null;
       if (body.macroGoals !== undefined) updates.macroGoals = body.macroGoals;
+      if (body.unitPreference !== undefined) updates.unitPreference = body.unitPreference;
 
       const [user] = await db
         .update(users)

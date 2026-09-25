@@ -1,13 +1,21 @@
 import React, { useEffect, useRef } from "react";
 import { Animated, Pressable, StyleSheet, Text, View } from "react-native";
+import { Feather } from "@expo/vector-icons";
 import type { BottomTabBarProps } from "@react-navigation/bottom-tabs";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors, fonts, radius, spacing, type as typeScale } from "../theme";
 
+const TAB_ICONS: Record<string, React.ComponentProps<typeof Feather>["name"]> = {
+  Log: "edit-3",
+  Ask: "message-circle",
+  Stats: "bar-chart-2",
+  Feed: "rss",
+  Coach: "users",
+};
+
 /**
- * Rounded notebook dock tab bar. Routes are text labels; the active tab
- * gets a rust underline and a small spring "micro-bounce" when selected.
- * No icons, no folded corners — clean minimal style.
+ * Rounded notebook dock tab bar. The active tab
+ * gets a rust icon/underline and a small spring "micro-bounce" when selected.
  */
 export function BinderTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
@@ -36,6 +44,7 @@ export function BinderTabBar({ state, descriptors, navigation }: BottomTabBarPro
             <Tab
               key={route.key}
               label={label}
+              icon={TAB_ICONS[route.name] ?? "circle"}
               isFocused={state.index === index}
               onPress={onPress}
             />
@@ -46,13 +55,15 @@ export function BinderTabBar({ state, descriptors, navigation }: BottomTabBarPro
   );
 }
 
-/** One tab. The label + underline spring up briefly when the tab is selected. */
+/** One tab. The icon, label, and underline spring up when selected. */
 function Tab({
   label,
+  icon,
   isFocused,
   onPress,
 }: {
   label: string;
+  icon: React.ComponentProps<typeof Feather>["name"];
   isFocused: boolean;
   onPress: () => void;
 }) {
@@ -78,7 +89,13 @@ function Tab({
       accessibilityLabel={label}
       style={[styles.tab, isFocused && styles.tabActive]}
     >
-      <Animated.View style={{ transform: [{ scale: bounce }] }}>
+      <Animated.View style={styles.inner}>
+        <Feather
+          name={icon}
+          size={16}
+          color={isFocused ? colors.accentDeep : colors.muted}
+          style={styles.icon}
+        />
         <Text style={[styles.label, isFocused && styles.labelActive]}>{label}</Text>
         {isFocused ? (
           <View style={styles.underline}>
@@ -129,6 +146,8 @@ const styles = StyleSheet.create({
   tabActive: {
     backgroundColor: "transparent",
   },
+  inner: { alignItems: "center" },
+  icon: { marginBottom: 3 },
   label: {
     color: colors.muted,
     fontSize: typeScale.body,

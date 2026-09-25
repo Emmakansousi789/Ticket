@@ -106,7 +106,7 @@ export const users = pgTable(
     displayName: varchar("display_name", { length: 120 }).notNull(),
     role: userRole("role").notNull().default("personal"),
     timezone: varchar("timezone", { length: 64 }).notNull().default("UTC"),
-    unitPreference: userUnitPreference("unit_preference").notNull().default("metric"),
+    unitPreference: userUnitPreference("unit_preference").notNull().default("imperial"),
     emailVerified: boolean("email_verified").notNull().default(false),
     // Onboarding identity/profile fields (see migration 0008).
     firstName: varchar("first_name", { length: 80 }),

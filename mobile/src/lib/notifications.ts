@@ -9,6 +9,7 @@ export type InactivityNudge = {
   clientId: string;
   name: string;
   daysInactive: number;
+  lastLoggedAt: string | null;
 };
 
 const DAY_MS = 86_400_000;
@@ -28,8 +29,27 @@ export function inactivityNudges(
   now: Date = new Date(),
 ): InactivityNudge[] {
   return clients
-    .map((c) => ({ clientId: c.id, name: c.name, daysInactive: daysSince(c.lastLoggedAt, now) }))
+    .map((c) => ({
+      clientId: c.id,
+      name: c.name,
+      daysInactive: daysSince(c.lastLoggedAt, now),
+      lastLoggedAt: c.lastLoggedAt,
+    }))
     .filter((c) => c.daysInactive >= thresholdDays);
+}
+
+/**
+ * Return only nudges for a new inactivity episode. A client is considered the
+ * same episode while its last-log timestamp is unchanged; a new log starts a
+ * fresh episode, even if the client becomes inactive again later.
+ */
+export function newInactivityNudges(
+  nudges: InactivityNudge[],
+  previous: Record<string, string | null>,
+): InactivityNudge[] {
+  return nudges.filter(
+    (nudge) => !(nudge.clientId in previous) || previous[nudge.clientId] !== nudge.lastLoggedAt,
+  );
 }
 
 /** True when enough days have elapsed since the last weekly summary ping. */

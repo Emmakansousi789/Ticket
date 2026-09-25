@@ -65,7 +65,7 @@ async function getContext(): Promise<LlamaContext | null> {
  */
 export async function parseTextLocal(
   text: string,
-  unitPreference: UnitPreference = "metric",
+  unitPreference: UnitPreference = "imperial",
 ): Promise<LocalParseOutcome | null> {
   // Deterministic strength lines ("back squat 6x3 130lbs", with or without
   // PR mentions) never need the model — parse them by regex first. This also

@@ -117,6 +117,7 @@ export function FeedScreen() {
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
+    setLoading(true);
     setError(null);
     try {
       const res = await api<{ entries: TimelineEntry[] }>("/timeline?limit=200");

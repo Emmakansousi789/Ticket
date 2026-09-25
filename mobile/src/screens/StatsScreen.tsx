@@ -60,6 +60,8 @@ import { summarizeSleep, summarizeHrv, summarizeMacros, summarizeMood } from "..
 import { buildVitalitySummaries } from "../vitality/fromTimeline";
 import { haptics } from "../lib/haptics";
 import { errorMessage } from "../lib/errors";
+import { weightUnit, type UnitPreference } from "../lib/units";
+import { useUnitPreference } from "../lib/useUnitPreference";
 
 type WorkoutSummary = { id: string; title: string | null; completedAt: string | null };
 
@@ -93,8 +95,8 @@ function isTimeType(type: GoalType): boolean {
   return type === "benchmark_wod" || type === "race_time";
 }
 
-function defaultUnit(type: GoalType): string {
-  return isTimeType(type) ? "mm:ss" : "kg";
+function defaultUnit(type: GoalType, pref: UnitPreference): string {
+  return isTimeType(type) ? "mm:ss" : weightUnit(pref);
 }
 
 function normalize(s: string): string {
@@ -108,6 +110,8 @@ function benchmarkForPr(pr: Pr, benchmarks: BenchmarkSummary[]): BenchmarkSummar
 
 export function StatsScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  // Weights are stored in kg; inputs and labels follow the user's preference.
+  const unitPref = useUnitPreference();
   const {
     feedHidden,
     toggleFeedHidden,
@@ -153,7 +157,7 @@ export function StatsScreen() {
   const [formType, setFormType] = useState<GoalType>("lift");
   const [formName, setFormName] = useState("");
   const [formTarget, setFormTarget] = useState("");
-  const [formUnit, setFormUnit] = useState("kg");
+  const [formUnit, setFormUnit] = useState<string>(() => weightUnit(unitPref));
   const [formDeadline, setFormDeadline] = useState("");
 
   // Vitality is derived from the same authenticated timeline request as the
@@ -162,7 +166,7 @@ export function StatsScreen() {
 
   // e1RM progression per lift (from /stats/strength) for the Lifts filter.
   const [lifts, setLifts] = useState<StrengthLift[]>([]);
-  const [liftUnit, setLiftUnit] = useState("kg");
+  const [liftUnit, setLiftUnit] = useState<string>(() => weightUnit(unitPref));
 
   // Daily macro targets (from the user profile) + editor sheet state.
   const [macroGoals, setMacroGoals] = useState<MacroGoals | null>(null);
@@ -174,6 +178,7 @@ export function StatsScreen() {
   const [mFat, setMFat] = useState("");
 
   const load = useCallback(async () => {
+    setLoading(true);
     setError(null);
     try {
       const [prs, progressions, workouts, timeline, goalsRes, benchmarksRes, meRes, strengthRes] =
@@ -216,7 +221,7 @@ export function StatsScreen() {
 
   const selectType = (t: GoalType) => {
     setFormType(t);
-    setFormUnit(defaultUnit(t));
+    setFormUnit(defaultUnit(t, unitPref));
   };
 
   const saveGoal = async () => {
@@ -238,7 +243,7 @@ export function StatsScreen() {
           type: formType,
           name: formName.trim(),
           targetValue,
-          targetUnit: formUnit.trim() || defaultUnit(formType),
+          targetUnit: formUnit.trim() || defaultUnit(formType, unitPref),
           deadline: formDeadline.trim() || undefined,
         },
       });
@@ -500,7 +505,7 @@ export function StatsScreen() {
                               label="Unit"
                               value={formUnit}
                               onChangeText={setFormUnit}
-                              placeholder="kg"
+                              placeholder={weightUnit(unitPref)}
                               autoCapitalize="none"
                             />
                           </View>

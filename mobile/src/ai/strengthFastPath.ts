@@ -79,7 +79,7 @@ function toKg(value: number, unit: string | null, unitPreference: "metric" | "im
  */
 export function parseStrengthLine(
   text: string,
-  unitPreference: "metric" | "imperial" = "metric",
+  unitPreference: "metric" | "imperial" = "imperial",
 ): StrengthFastPathResult | null {
   const trimmed = text.trim();
   if (!trimmed || trimmed.length > 160) return null;

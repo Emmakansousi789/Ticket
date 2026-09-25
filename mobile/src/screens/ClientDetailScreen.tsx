@@ -31,6 +31,8 @@ import { SwipeableRow } from "../components/SwipeableRow";
 import { RequireBiometrics } from "../security/BiometricGate";
 import { offlineStore } from "../lib/fileStore";
 import { formatPr, HEALTH_TYPES } from "../lib/formatters";
+import { formatWeight, type UnitPreference } from "../lib/units";
+import { useUnitPreference } from "../lib/useUnitPreference";
 import { enqueueItem, newItemId } from "../lib/offlineQueue";
 import { GoalCard } from "../components/goals";
 import { colors, radius, spacing, type as typeScale } from "../theme";
@@ -639,6 +641,8 @@ function JournalSection({
 }) {
   const entries = (logs?.entries ?? []).filter((e) => matchesJournalFilter(e.entryType, filter));
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  // Weights are stored in kg; show them in the viewer's chosen unit.
+  const unitPref = useUnitPreference();
 
   return (
     <>
@@ -693,7 +697,7 @@ function JournalSection({
               </Pressable>
               {expanded ? (
                 <View style={styles.journalBody}>
-                  {renderDetail(e, onOpenThread) ?? (
+                  {renderDetail(e, onOpenThread, unitPref) ?? (
                     <Text style={styles.detailTitle}>{e.entryType.replace(/_/g, " ")}</Text>
                   )}
                 </View>
@@ -713,7 +717,8 @@ function JournalSection({
 
 function renderDetail(
   e: ClientTimelineEntry,
-  onOpenThread?: (threadId: string) => void,
+  onOpenThread: ((threadId: string) => void) | undefined,
+  unitPref: UnitPreference,
 ): React.ReactNode {
   const detail = e.detail;
   if (e.entryType === "workout" && detail?.parts) {
@@ -727,7 +732,7 @@ function renderDetail(
             <Text style={styles.partName}>{part.name ?? part.type}</Text>
             {part.sets.map((s) => (
               <Text key={s.id} style={styles.setLine}>
-                {fmtSet(s)}
+                {fmtSet(s, unitPref)}
               </Text>
             ))}
           </View>
@@ -763,11 +768,12 @@ function renderDetail(
   return null;
 }
 
-function fmtSet(s: WorkoutSetDetail): string {
+function fmtSet(s: WorkoutSetDetail, unitPref: UnitPreference): string {
   const name = s.movement ?? s.movementRaw ?? "?";
   const bits = [name];
   if (s.reps != null) bits.push(`${s.reps} reps`);
-  if (s.weightKg != null) bits.push(`${s.weightKg} kg`);
+  // Canonical kg on the wire; convert for the viewer's preference.
+  if (s.weightKg != null) bits.push(formatWeight(s.weightKg, unitPref));
   if (s.distanceM != null) bits.push(`${s.distanceM} m`);
   return bits.join(" · ");
 }

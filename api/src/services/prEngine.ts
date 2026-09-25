@@ -4,10 +4,12 @@ import {
   movements,
   prRecords,
   progressionEvents,
+  users,
   type ProgressionEvent,
   type PrRecord,
 } from "../db/schema.js";
 import { id } from "../lib/id.js";
+import { round1, toDisplayWeight, weightUnit } from "../lib/units.js";
 import { notifyClientEvent } from "./notifications.js";
 
 export type SetInput = {
@@ -171,9 +173,21 @@ export async function applyPrEngine(
 
   if (prs.length > 0) {
     const [first] = prs;
+    // Storage is kg; show the push notification in the user's display unit.
+    const [owner] = await executor
+      .select({ unitPreference: users.unitPreference })
+      .from(users)
+      .where(eq(users.id, userId))
+      .limit(1);
+    const pref = owner?.unitPreference ?? "imperial";
+    const shown = first
+      ? first.metric === "weight"
+        ? `${round1(toDisplayWeight(first.value, pref))} ${weightUnit(pref)}`
+        : `${first.metric} ${first.value}`
+      : "";
     notifyClientEvent(userId, {
       kind: "pr",
-      message: `${prs.length} new PR${prs.length > 1 ? "s" : ""}${first ? ` (${first.metric} ${first.value})` : ""}`,
+      message: `${prs.length} new PR${prs.length > 1 ? "s" : ""}${shown ? ` (${shown})` : ""}`,
     });
   }
 

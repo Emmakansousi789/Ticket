@@ -16,7 +16,7 @@ function displayWeight(kg: number, unitPreference: "metric" | "imperial"): [numb
 /** "Back squat · 5×225 lb" for one set; null when there is nothing to show. */
 export function formatSetLine(
   set: { movement: string; reps: number | null; weightKg: number | null },
-  unitPreference: "metric" | "imperial" = "metric",
+  unitPreference: "metric" | "imperial" = "imperial",
 ): string | null {
   const movement = set.movement.trim();
   const reps = typeof set.reps === "number" && set.reps > 0 ? set.reps : null;
@@ -37,7 +37,7 @@ export function formatSetLine(
 /** The most representative set of a workout entry (first movement logged). */
 export function firstSetLine(
   entry: ParsedEntry,
-  unitPreference: "metric" | "imperial" = "metric",
+  unitPreference: "metric" | "imperial" = "imperial",
 ): string | null {
   if (entry.entryType !== "workout") return null;
   for (const part of entry.parts) {
@@ -52,7 +52,7 @@ export function firstSetLine(
 /** "Logged Back squat · 5×225 lb" — the undo-toast / confirmation label. */
 export function describeLoggedEntry(
   entry: ParsedEntry,
-  unitPreference: "metric" | "imperial" = "metric",
+  unitPreference: "metric" | "imperial" = "imperial",
 ): string {
   const setLine = firstSetLine(entry, unitPreference);
   if (setLine) return `Logged ${setLine}`;
