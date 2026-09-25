@@ -2,6 +2,18 @@
 
 **Current status: NOT READY TO SUBMIT.** The application code and Metro bundle checks are in place, but release signing, production configuration, store metadata, native health testing, and final legal assets are still required. This section is the finish-line checklist; it is not a substitute for App Store Connect or Play Console policy review.
 
+## Recently completed (2026-09-25, code-quality audit on `feature/code-quality-audit`)
+
+- [x] Day-key consolidation: nine call sites each reimplemented "take the `YYYY-MM-DD` prefix of an ISO string" (or `toISOString().slice(0, 10)`) across `lib/dips.ts`, `lib/streak.ts`, `lib/weeklyRecap.ts`, `lib/exportData.ts`, `ai/localParser.ts`, `wearables/deviceSync.ts` (→ `deviceDayKey`), and inline in Feed/Log/Stats/DailySummary. All now route through `isoDayKey()` / `shortDate()` / `todayKey()` in `mobile/src/lib/dates.ts`; the local copies are deleted. `lib/dates.ts` is now the single place timezone and invalid-input behavior is decided.
+- [x] `sumMacros()` extracted out of `DailySummary.load()`, so macro aggregation is a pure function testable without the network.
+- [x] Component filename casing: `ui.tsx`, `chat.tsx`, `goals.tsx`, `benchmarks.tsx`, and `vitality.tsx` were the only lowercase files in `mobile/src/components/`. Renamed to `UI.tsx`, `Chat.tsx`, `Goals.tsx`, `Benchmarks.tsx`, `Vitality.tsx`, with all 21 consumer import paths updated. Conventions now documented in README → Conventions.
+- [x] Comment/brace formatting fix in `api/src/modules/coach/routes.ts` (a block comment had been jammed onto the preceding closing brace).
+- [x] Deliberately **not** refactored, flagged as risky for a later pass: `ClientDetailScreen` (1093), `StatsScreen` (937), `AccountScreen` (917), `api/src/modules/coach/routes.ts` (585), `api/src/lib/gemini.ts` (440). Also left the intentional mobile↔api duplication (parser mirrors, unit helpers) alone.
+- [x] Verified green at both commits: 162 API tests + typecheck + Prettier, 112 mobile tests + typecheck + Prettier, iOS and Android Metro bundle exports. `main` untouched at `fb98d3f`; the work sits on `feature/code-quality-audit` as two commits (`8eb1f72` DRY, `40dcf49` casing) and is **not merged**.
+- [ ] Add a dedicated `mobile/src/lib/dates.test.ts`. The new central helper has no direct unit tests — worth covering invalid/empty input falling back, non-UTC offsets, and numeric timestamps, since every date window in the app now trusts this one function.
+- [ ] Add `preview/_sim.png.tmp.*` to `.gitignore`. The rule only covers `preview/_sim.png`, so three temp blobs got committed to `main` in `1c41e8f` and are still tracked today; more accumulate as untracked noise on every simulator run.
+- [ ] Review + merge `feature/code-quality-audit` into `main` (two commits, each independently green). Left unmerged pending your sign-off.
+
 ## Recently completed (2026-09-24, micro-interaction verification pass)
 
 - [x] Full micro-interaction audit: fixed Feed/Stats pull-to-refresh state (both now set `loading=true` on every reload so the kettlebell actually activates), corrected splash overshoot interpolation so the logo exceeds 1.0 before springing back, stabilized the undo-toast dismissal callback, and added real tab icons to the existing selection bounce. Greeting, skeletons, streak milestones, PR celebration, stack transitions, notebook empty states, and sound/haptic wiring remain implemented and pass code/unit verification.

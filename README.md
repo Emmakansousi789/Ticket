@@ -253,6 +253,21 @@ UX conventions used across screens:
 
 Both packages use the same enforced Prettier policy (`.prettierrc.json`); `npm run lint` fails when checked-in files drift from that policy. Domain seed/reference data lives under `api/src/data`, separate from service logic.
 
+## Conventions
+
+- **Component filenames are PascalCase.** Everything in `mobile/src/components/`
+  matches its exported component, and import paths must match the filename
+  _exactly_. macOS dev machines are case-insensitive by default, so a stale
+  `../components/ui` import typechecks locally and still breaks Metro on Linux
+  CI. Case-only renames also cannot be staged with a plain `git add` on such a
+  checkout (`core.ignorecase=true` makes Git treat the two names as one file) —
+  use `git -c core.ignorecase=false add -A <path>`.
+- **Day keys come from `mobile/src/lib/dates.ts`.** Every `YYYY-MM-DD` key must
+  be derived via `todayKey()`, `isoDayKey()`, `shortDate()`, or `dayKeyInTz()`
+  rather than an inline `toISOString().slice(0, 10)`. That helper is the single
+  place where timezone and invalid-input behavior is decided; a local copy of it
+  is a bug waiting to diverge.
+
 ## Docs
 
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — full architecture, tradeoffs, and assumptions
