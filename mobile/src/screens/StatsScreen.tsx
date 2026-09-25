@@ -37,13 +37,13 @@ import {
   Pill,
   Screen,
   TextField,
-} from "../components/ui";
+} from "../components/UI";
 import { StatsSkeleton } from "../components/Skeleton";
 import { KettlebellIndicator } from "../components/KettlebellRefresh";
 import { NotebookEmpty } from "../components/NotebookEmpty";
 import { shortDate } from "../lib/dates";
-import { GoalCard } from "../components/goals";
-import { BenchmarkCard } from "../components/benchmarks";
+import { GoalCard } from "../components/Goals";
+import { BenchmarkCard } from "../components/Benchmarks";
 import { ManageNavigation } from "../components/ManageNavigation";
 import { LiftTrendChart } from "../components/LiftTrendChart";
 import {
@@ -53,7 +53,7 @@ import {
   MoodCard,
   StressCard,
   ManageDashboard,
-} from "../components/vitality";
+} from "../components/Vitality";
 import { colors, fonts, radius, spacing, type as typeScale } from "../theme";
 import type { RootStackParamList } from "../navigation/types";
 import type { VitalityCategory, VitalitySummary } from "../vitality/types";

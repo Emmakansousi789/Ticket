@@ -26,7 +26,7 @@ import type {
   Pr,
   WorkoutSetDetail,
 } from "../api/types";
-import { Card, EmptyState, ErrorBanner, LoadingState, Muted, Pill, Screen } from "../components/ui";
+import { Card, EmptyState, ErrorBanner, LoadingState, Muted, Pill, Screen } from "../components/UI";
 import { SwipeableRow } from "../components/SwipeableRow";
 import { RequireBiometrics } from "../security/BiometricGate";
 import { offlineStore } from "../lib/fileStore";
@@ -34,7 +34,7 @@ import { formatPr, HEALTH_TYPES } from "../lib/formatters";
 import { formatWeight, type UnitPreference } from "../lib/units";
 import { useUnitPreference } from "../lib/useUnitPreference";
 import { enqueueItem, newItemId } from "../lib/offlineQueue";
-import { GoalCard } from "../components/goals";
+import { GoalCard } from "../components/Goals";
 import { colors, radius, spacing, type as typeScale } from "../theme";
 import type { RootStackParamList } from "../navigation/types";
 import { errorMessage } from "../lib/errors";

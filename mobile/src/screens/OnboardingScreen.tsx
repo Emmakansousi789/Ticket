@@ -15,7 +15,7 @@ import { ApiError } from "../api/client";
 import type { GoalType, OnboardingGoalInput, UnitPreference } from "../api/types";
 import { isWalkthroughSeen } from "../lib/walkthrough";
 import { secureStore } from "../lib/walkthroughStorage";
-import { Button, ErrorBanner, Screen, TextField, Title } from "../components/ui";
+import { Button, ErrorBanner, Screen, TextField, Title } from "../components/UI";
 import { colors, fonts, radius, spacing, type as typeScale } from "../theme";
 import type { OnboardingStackParamList } from "../navigation/types";
 import { toKg, weightUnit } from "../lib/units";

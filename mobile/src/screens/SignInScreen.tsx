@@ -5,7 +5,7 @@ import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useAuth } from "../auth/AuthContext";
 import { ApiError } from "../api/client";
-import { Button, ErrorBanner, Screen, TextField, Title } from "../components/ui";
+import { Button, ErrorBanner, Screen, TextField, Title } from "../components/UI";
 import { colors, gradients, radius, shadows, spacing, type as typeScale } from "../theme";
 import type { AuthStackParamList } from "../navigation/types";
 

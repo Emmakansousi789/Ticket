@@ -16,7 +16,7 @@ import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { api } from "../api/client";
 import type { TimelineEntry } from "../api/types";
 import { AppHeader } from "../components/AppHeader";
-import { Card, EmptyState, Muted, Screen } from "../components/ui";
+import { Card, EmptyState, Muted, Screen } from "../components/UI";
 import { usePreferences } from "../preferences/PreferencesContext";
 import { FeedSkeleton } from "../components/Skeleton";
 import { KettlebellIndicator } from "../components/KettlebellRefresh";
