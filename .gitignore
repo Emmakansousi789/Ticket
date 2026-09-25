@@ -20,8 +20,11 @@ android/app/build/
 # Simulators / OS
 .DS_Store
 
-# Freebuff session artifacts (previews, logs) — not project source
-.freebuff/*.log
+# Freebuff session artifacts (previews, logs) — not project source.
+# The whole .freebuff/ directory is local tooling: it hardcodes this machine's
+# home directory, launchd labels and preview ports, so none of it belongs in a
+# shared repo. The artifact it serves (preview/index.html) IS tracked.
+.freebuff/
 
 # Freebuff session databases
 .freebuff/*.db
