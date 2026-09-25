@@ -6,15 +6,22 @@ import { DEV_AUTO_LOGIN, devBypassUser, resolveDevAutoLogin } from "./devBypass"
 // reach a store build: if it resolved in release, every install would silently
 // sign in as the seeded demo coach account.
 
-test("resolves the demo credentials in a dev build", () => {
-  assert.deepEqual(resolveDevAutoLogin(true), {
-    email: "coach@ticket.app",
-    password: "password123",
-  });
+// The literal credentials are deliberately NOT written here. Test files are not
+// bundled, but keeping a real password in source is how it ends up in a shipped
+// artifact later. A clearly-fake stand-in exercises the same code path.
+const TEST_CREDENTIALS = { email: "dev@example.invalid", password: "not-a-real-password" };
+
+test("returns the supplied credentials in a dev build", () => {
+  assert.deepEqual(resolveDevAutoLogin(true, TEST_CREDENTIALS), TEST_CREDENTIALS);
 });
 
-test("resolves to null in a release build", () => {
-  assert.equal(resolveDevAutoLogin(false), null);
+test("returns null in a release build, discarding the credentials", () => {
+  assert.equal(resolveDevAutoLogin(false, TEST_CREDENTIALS), null);
+});
+
+test("does not leak the credential object back when disabled", () => {
+  // The release path must not merely copy the reference somewhere reachable.
+  assert.equal(Object.values(resolveDevAutoLogin(false, TEST_CREDENTIALS) ?? {}).length, 0);
 });
 
 test("is null outside a dev build, because the check fails closed", () => {

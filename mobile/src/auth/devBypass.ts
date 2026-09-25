@@ -19,11 +19,17 @@ import type { User } from "../api/types";
 
 export const DEV_AUTH_BYPASS = false;
 
-/** Seeded demo credentials, used only by development builds. */
-const DEV_AUTO_LOGIN_CREDENTIALS = { email: "coach@ticket.app", password: "password123" };
+export type DevAutoLoginCredentials = { email: string; password: string };
 
 /**
  * Resolves the auto-login credentials for the current build.
+ *
+ * The credentials are a *parameter*, deliberately. They used to be a module
+ * constant that this exported function returned: because the function is
+ * exported, a minifier cannot prove the value is unreachable and the literal
+ * survived into the shipped Hermes bundle even with __DEV__ false. Verified by
+ * grepping an actual `expo export` artifact. Keeping the literal out of this
+ * module is what guarantees it cannot ship.
  *
  * Fails closed: if `__DEV__` is somehow absent (a non-React-Native context, a
  * bundler quirk) this returns null rather than throwing, because the failure
@@ -31,8 +37,9 @@ const DEV_AUTO_LOGIN_CREDENTIALS = { email: "coach@ticket.app", password: "passw
  */
 export function resolveDevAutoLogin(
   isDevBuild: boolean,
-): { email: string; password: string } | null {
-  return isDevBuild ? DEV_AUTO_LOGIN_CREDENTIALS : null;
+  credentials: DevAutoLoginCredentials,
+): DevAutoLoginCredentials | null {
+  return isDevBuild ? credentials : null;
 }
 
 /** True in dev/debug builds; Metro strips these branches from release bundles. */
@@ -51,8 +58,23 @@ function isDevBuild(): boolean {
  * footgun, since a release build would silently auto-sign-in as the demo
  * coach account.
  */
-export const DEV_AUTO_LOGIN: { email: string; password: string } | null =
-  resolveDevAutoLogin(isDevBuild());
+export const DEV_AUTO_LOGIN: { email: string; password: string } | null = null;
+
+/**
+ * RESTORING AUTO-LOGIN FOR LOCAL TESTING — this file is the wrong place, and
+ * that is the point. Put the credentials in an uncommitted local file, e.g.
+ * `mobile/src/auth/devAutoLogin.local.ts` (already gitignored), exporting
+ * `DEV_AUTO_LOGIN_CREDENTIALS`, then temporarily set:
+ *
+ *   import { DEV_AUTO_LOGIN_CREDENTIALS } from "./devAutoLogin.local";
+ *   export const DEV_AUTO_LOGIN = resolveDevAutoLogin(
+ *     isDevBuild(), DEV_AUTO_LOGIN_CREDENTIALS);
+ *
+ * Do NOT paste the credentials into this file. Anything referenced from an
+ * exported binding lands in the release bundle: this was confirmed by finding
+ * the demo account's email in an `expo export` artifact while the auto-login
+ * was already `null`.
+ */
 
 let active = DEV_AUTH_BYPASS;
 
