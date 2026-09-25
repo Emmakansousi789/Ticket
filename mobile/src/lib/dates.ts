@@ -28,6 +28,11 @@ export function todayKey(): string {
 
 /** UTC calendar day key for a date/timestamp, with an explicit invalid fallback. */
 export function isoDayKey(value: Date | string | number, fallback = ""): string {
+  // `new Date(null)` is a *valid* Date at the epoch, so without this guard a null
+  // (e.g. an explicit JSON null from a native health bridge) silently yields
+  // 1970-01-01 instead of the fallback. undefined is already handled below,
+  // because `new Date(undefined)` is an Invalid Date.
+  if (value == null) return fallback;
   const date = value instanceof Date ? value : new Date(value);
   return Number.isNaN(date.getTime()) ? fallback : date.toISOString().slice(0, 10);
 }

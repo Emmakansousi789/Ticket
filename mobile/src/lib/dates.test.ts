@@ -106,9 +106,17 @@ test("dayKeyInTz and isoDayKey disagree on the same instant by design", () => {
   assert.equal(dayKeyInTz(instant, "America/New_York"), "2026-09-24");
 });
 
-test("isoDayKey does not fall back for null because Date coerces it to the epoch", () => {
-  // Out of contract for the signature, but a live hazard: new Date(null) is a
-  // valid Date at the epoch, so a stray null silently yields 1970-01-01 rather
-  // than the fallback a caller would expect from "invalid input".
-  assert.equal(isoDayKey(null as unknown as string), "1970-01-01");
+test("falls back for null instead of coercing it to the epoch", () => {
+  // new Date(null) is a *valid* Date at the epoch, so without the null guard a
+  // stray null (e.g. an explicit JSON null from a native health bridge) would
+  // silently produce 1970-01-01 rather than the caller's fallback.
+  assert.equal(isoDayKey(null as unknown as string), "");
+});
+
+test("uses the caller-supplied fallback for null", () => {
+  assert.equal(isoDayKey(null as unknown as string, "unknown"), "unknown");
+});
+
+test("still falls back to the empty string for undefined", () => {
+  assert.equal(isoDayKey(undefined as unknown as string), "");
 });
