@@ -1,4 +1,4 @@
-package app.ticket.mobile
+package com.emmakansousi.ticket
 
 import android.os.Build
 import android.os.Bundle

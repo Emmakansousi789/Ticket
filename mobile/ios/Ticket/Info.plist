@@ -28,7 +28,7 @@
         <key>CFBundleURLSchemes</key>
         <array>
           <string>ticket</string>
-          <string>app.ticket.mobile</string>
+          <string>com.emmakansousi.ticket</string>
         </array>
       </dict>
     </array>
