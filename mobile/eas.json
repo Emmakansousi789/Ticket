@@ -1,5 +1,4 @@
 {
-  "//": "EAS Build profiles. `eas build --profile preview` produces installable dev-signed builds for physical-device testing without store submission; `production` produces the store artifacts (IPA via 'eas build --profile production --platform ios', AAB via '--platform android'). Signing credentials are managed by EAS (`eas credentials`) — no keystore or provisioning files live in this repo.",
   "cli": {
     "version": ">= 13.0.0",
     "appVersionSource": "remote"
@@ -24,19 +23,6 @@
       "autoIncrement": true,
       "env": {
         "APP_VARIANT": "production"
-      }
-    }
-  },
-  "submit": {
-    "production": {
-      "//": "Fill in before first submission — Apple: appleId + ASC app ID; Google: service-account key path + track.",
-      "ios": {
-        "appleId": "TODO@apple-id",
-        "ascAppId": "TODO-ASC-app-id"
-      },
-      "android": {
-        "serviceAccountKeyPath": "./play-service-account.json",
-        "track": "internal"
       }
     }
   }
