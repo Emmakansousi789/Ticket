@@ -12,6 +12,7 @@ import {
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { Feather } from "@expo/vector-icons";
+import { SkeletonCard } from "./Skeleton";
 import { colors, fonts, gradients, radius, shadows, spacing, type as typeScale } from "../theme";
 
 export type FeatherName = React.ComponentProps<typeof Feather>["name"];
@@ -282,10 +283,16 @@ export function EmptyState({
 }
 
 export function LoadingState({ label = "Loading…" }: { label?: string }) {
+  // Skeleton cards instead of a spinner — the page keeps its shape while
+  // data arrives. The label stays for screen readers.
   return (
-    <View style={styles.loading} accessibilityRole="progressbar" accessibilityLabel={label}>
-      <ActivityIndicator size="small" color={colors.accent} />
-      <Text style={styles.loadingText}>{label}</Text>
+    <View
+      style={[styles.loading, styles.loadingSkeleton]}
+      accessibilityRole="progressbar"
+      accessibilityLabel={label}
+    >
+      <SkeletonCard lines={2} />
+      <SkeletonCard lines={1} />
     </View>
   );
 }
@@ -509,6 +516,11 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.lg,
   },
   loadingText: { color: colors.muted, fontSize: typeScale.small },
+  loadingSkeleton: {
+    flexDirection: "column",
+    alignItems: "stretch",
+    gap: 12,
+  },
   // Pill
   pill: {
     backgroundColor: colors.surfaceAlt,

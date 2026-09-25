@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import {
   LayoutAnimation,
   Platform,
@@ -34,6 +34,8 @@ type Summary = {
 type Props = {
   /** Notifies the parent of the loaded entry count (for empty-state UX). */
   onLoaded?: (entryCount: number) => void;
+  /** Bumped by the parent after a save/undo to force a reload. */
+  refreshSignal?: number;
 };
 
 const EMPTY: Summary = {
@@ -55,7 +57,7 @@ function macroNum(v: unknown): number {
  * Collapsed: date + mini stats + "tap to expand" affordance.
  * Expanded: full journal feed.
  */
-export function DailySummary({ onLoaded }: Props = {}) {
+export function DailySummary({ onLoaded, refreshSignal }: Props = {}) {
   const [data, setData] = useState<Summary>(EMPTY);
   const [expanded, setExpanded] = useState(false);
   const [dips, setDips] = useState<Dip[]>([]);
@@ -114,6 +116,12 @@ export function DailySummary({ onLoaded }: Props = {}) {
       void load();
     }, [load]),
   );
+
+  // Reload immediately when the parent signals a save/undo (e.g. the undo
+  // toast fired) so today's card never lags behind the journal.
+  useEffect(() => {
+    if (refreshSignal) void load();
+  }, [refreshSignal, load]);
 
   const dateLabel = new Date().toLocaleDateString(undefined, {
     weekday: "long",

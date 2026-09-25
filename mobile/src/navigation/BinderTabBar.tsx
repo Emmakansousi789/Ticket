@@ -1,12 +1,13 @@
-import React from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import React, { useEffect, useRef } from "react";
+import { Animated, Pressable, StyleSheet, Text, View } from "react-native";
 import type { BottomTabBarProps } from "@react-navigation/bottom-tabs";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors, fonts, radius, spacing, type as typeScale } from "../theme";
 
 /**
  * Rounded notebook dock tab bar. Routes are text labels; the active tab
- * gets a rust underline. No icons, no folded corners — clean minimal style.
+ * gets a rust underline and a small spring "micro-bounce" when selected.
+ * No icons, no folded corners — clean minimal style.
  */
 export function BinderTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
@@ -17,7 +18,6 @@ export function BinderTabBar({ state, descriptors, navigation }: BottomTabBarPro
     >
       <View style={styles.tabs}>
         {state.routes.map((route, index) => {
-          const isFocused = state.index === index;
           const descriptor = descriptors[route.key];
           const label = (descriptor?.options.title as string | undefined) ?? route.name;
 
@@ -27,33 +27,69 @@ export function BinderTabBar({ state, descriptors, navigation }: BottomTabBarPro
               target: route.key,
               canPreventDefault: true,
             });
-            if (!isFocused && !event.defaultPrevented) {
+            if (state.index !== index && !event.defaultPrevented) {
               navigation.navigate(route.name);
             }
           };
 
           return (
-            <Pressable
+            <Tab
               key={route.key}
+              label={label}
+              isFocused={state.index === index}
               onPress={onPress}
-              hitSlop={{ top: 4, bottom: 4, left: 0, right: 0 }}
-              accessibilityRole="button"
-              accessibilityState={isFocused ? { selected: true } : {}}
-              accessibilityLabel={label}
-              style={[styles.tab, isFocused && styles.tabActive]}
-            >
-              <Text style={[styles.label, isFocused && styles.labelActive]}>{label}</Text>
-              {isFocused ? (
-                <View style={styles.underline}>
-                  <View style={styles.underlineStroke} />
-                  <View style={styles.underlineTail} />
-                </View>
-              ) : null}
-            </Pressable>
+            />
           );
         })}
       </View>
     </View>
+  );
+}
+
+/** One tab. The label + underline spring up briefly when the tab is selected. */
+function Tab({
+  label,
+  isFocused,
+  onPress,
+}: {
+  label: string;
+  isFocused: boolean;
+  onPress: () => void;
+}) {
+  const bounce = useRef(new Animated.Value(1)).current;
+
+  useEffect(() => {
+    if (!isFocused) {
+      bounce.setValue(1);
+      return;
+    }
+    Animated.sequence([
+      Animated.spring(bounce, { toValue: 1.16, friction: 7, tension: 160, useNativeDriver: true }),
+      Animated.spring(bounce, { toValue: 1, friction: 5, tension: 120, useNativeDriver: true }),
+    ]).start();
+  }, [bounce, isFocused]);
+
+  return (
+    <Pressable
+      onPress={onPress}
+      hitSlop={{ top: 4, bottom: 4, left: 0, right: 0 }}
+      accessibilityRole="button"
+      accessibilityState={isFocused ? { selected: true } : {}}
+      accessibilityLabel={label}
+      style={[styles.tab, isFocused && styles.tabActive]}
+    >
+      <Animated.View style={{ transform: [{ scale: bounce }] }}>
+        <Text style={[styles.label, isFocused && styles.labelActive]}>{label}</Text>
+        {isFocused ? (
+          <View style={styles.underline}>
+            <View style={styles.underlineStroke} />
+            <View style={styles.underlineTail} />
+          </View>
+        ) : (
+          <View style={styles.underlineSpacer} />
+        )}
+      </Animated.View>
+    </Pressable>
   );
 }
 
@@ -111,6 +147,7 @@ const styles = StyleSheet.create({
     gap: 3,
     marginTop: 4,
   },
+  underlineSpacer: { height: 7, marginTop: 4 },
   underlineStroke: {
     width: 38,
     height: 3,

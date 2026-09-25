@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import {
   Alert,
   Image,
@@ -14,6 +14,7 @@ import {
 import { LinearGradient } from "expo-linear-gradient";
 import * as ImagePicker from "expo-image-picker";
 import { Feather } from "@expo/vector-icons";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -24,6 +25,8 @@ import type { LinkedCoach, NotificationFrequency, NotificationPrefs, User } from
 import { Button, Card, Muted, Pill, Screen, TextField } from "../components/ui";
 import { HealthConsentModal } from "../components/HealthConsentModal";
 import { exportAndShareData } from "../lib/exportData";
+import { isSoundEnabled, setSoundEnabled } from "../lib/soundPreference";
+import { playPenScratch } from "../lib/sounds";
 import { PRIVACY_POLICY_URL, SUPPORT_EMAIL } from "../legal";
 import { colors, fonts, gradients, radius, shadows, spacing, type as typeScale } from "../theme";
 import { VitalityCategory } from "../vitality/types";
@@ -71,6 +74,19 @@ export function AccountScreen() {
     frequency: "weekly",
   });
   const [notifBusy, setNotifBusy] = useState(false);
+
+  // Sound effects — opt-in, default off. Haptics are always on.
+  const [soundOn, setSoundOn] = useState(false);
+  useEffect(() => {
+    void isSoundEnabled(AsyncStorage)
+      .then(setSoundOn)
+      .catch(() => {});
+  }, []);
+  const saveSound = useCallback(async (on: boolean) => {
+    setSoundOn(on);
+    await setSoundEnabled(AsyncStorage, on).catch(() => {});
+    if (on) void playPenScratch(); // preview the sound
+  }, []);
 
   const loadCoach = useCallback(async () => {
     try {
@@ -510,6 +526,25 @@ export function AccountScreen() {
                 </Pressable>
               ))}
             </View>
+          </View>
+        </Card>
+
+        <Card>
+          <Text style={styles.sectionTitle}>Sound &amp; haptics</Text>
+          <View style={styles.prefRow}>
+            <View style={styles.linkInfo}>
+              <Text style={styles.deviceLabel}>Pen scratch on save</Text>
+              <Text style={styles.prefHint}>
+                A soft pen-scratch when a log is saved. Off by default; haptics are always on.
+              </Text>
+            </View>
+            <Switch
+              value={soundOn}
+              onValueChange={(v) => void saveSound(v)}
+              trackColor={{ false: colors.border, true: colors.accent }}
+              thumbColor={colors.onAccent}
+              accessibilityLabel="Toggle save sounds"
+            />
           </View>
         </Card>
 

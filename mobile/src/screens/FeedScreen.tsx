@@ -19,6 +19,8 @@ import { AppHeader } from "../components/AppHeader";
 import { Card, EmptyState, Muted, Screen } from "../components/ui";
 import { usePreferences } from "../preferences/PreferencesContext";
 import { FeedSkeleton } from "../components/Skeleton";
+import { KettlebellIndicator } from "../components/KettlebellRefresh";
+import { NotebookEmpty } from "../components/NotebookEmpty";
 import { formatPr } from "../lib/formatters";
 import { colors, radius, spacing, type as typeScale } from "../theme";
 import type { RootStackParamList } from "../navigation/types";
@@ -146,40 +148,44 @@ export function FeedScreen() {
     <Screen>
       <AppHeader title="Feed" />
 
-      {loading ? (
-        <FeedSkeleton />
-      ) : error ? (
-        <EmptyState title="Could not load feed" hint={error} icon="alert-circle" />
-      ) : dayKeys.length === 0 ? (
-        <EmptyState
-          title="No activity yet"
-          hint="Your training, nutrition, and recovery entries will appear here."
-          icon="inbox"
-        />
-      ) : (
-        <ScrollView
-          showsVerticalScrollIndicator={false}
-          refreshControl={
-            <RefreshControl refreshing={loading} onRefresh={load} tintColor={colors.accent} />
-          }
-        >
-          {digestMode
-            ? // Weekly digest: only this week's days, all collapsed by default.
-              dayKeys
-                .filter((dk) => grouped.get(dk)!.some((e) => withinWeek(e.entryDate)))
-                .map((dk) => (
-                  <DaySection
-                    key={dk}
-                    label={dayLabel(dk)}
-                    entries={grouped.get(dk) ?? []}
-                    defaultExpanded={false}
-                  />
-                ))
-            : dayKeys.map((dk) => (
-                <DaySection key={dk} label={dayLabel(dk)} entries={grouped.get(dk) ?? []} />
-              ))}
-        </ScrollView>
-      )}
+      {/* The list stays mounted during a pull so the custom kettlebell
+          refresh indicator can spin instead of swapping the whole screen. */}
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl refreshing={loading} onRefresh={load} tintColor="transparent" />
+        }
+      >
+        {loading ? (
+          <FeedSkeleton />
+        ) : error ? (
+          <EmptyState title="Could not load feed" hint={error} icon="alert-circle" />
+        ) : dayKeys.length === 0 ? (
+          <NotebookEmpty
+            title="No activity yet"
+            hint="A blank page — your training, nutrition, and recovery entries will land here."
+          />
+        ) : (
+          <>
+            {digestMode
+              ? // Weekly digest: only this week's days, all collapsed by default.
+                dayKeys
+                  .filter((dk) => grouped.get(dk)!.some((e) => withinWeek(e.entryDate)))
+                  .map((dk) => (
+                    <DaySection
+                      key={dk}
+                      label={dayLabel(dk)}
+                      entries={grouped.get(dk) ?? []}
+                      defaultExpanded={false}
+                    />
+                  ))
+              : dayKeys.map((dk) => (
+                  <DaySection key={dk} label={dayLabel(dk)} entries={grouped.get(dk) ?? []} />
+                ))}
+          </>
+        )}
+      </ScrollView>
+      <KettlebellIndicator active={loading} top={8} />
     </Screen>
   );
 }

@@ -8,6 +8,7 @@ import { toDateKey } from "../../lib/dates.js";
 import { parseBody, parseParams, uuidSchema } from "../../lib/validate.js";
 import { requireAuth } from "../../middleware/auth.js";
 import {
+  deleteTimelineEntry,
   deserializeHealthPayload,
   loadTimelineDetail,
   serializeTimelineEntry,
@@ -53,5 +54,14 @@ export async function timelineRoutes(app: FastifyInstance): Promise<void> {
 
     const detail = await loadTimelineDetail(entry);
     return { entry: serializeTimelineEntry(entry), detail };
+  });
+
+  // Undo for the "Logged … · Undo" toast. Additive: deletes only the caller's
+  // own entry; PR history and progression events are intentionally preserved.
+  app.delete("/timeline/:id", { preHandler: requireAuth }, async (req) => {
+    const { id } = parseParams(z.object({ id: uuidSchema }), req.params);
+    const deleted = await deleteTimelineEntry(req.auth.sub, id);
+    if (!deleted) throw Errors.notFound("Entry not found");
+    return { ok: true };
   });
 }

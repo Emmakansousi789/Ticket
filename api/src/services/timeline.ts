@@ -9,7 +9,7 @@ import {
   workoutSets,
   type TimelineEntry,
 } from "../db/schema.js";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { id } from "../lib/id.js";
 import { toDateKey } from "../lib/dates.js";
 import { applyPrEngine } from "./prEngine.js";
@@ -21,6 +21,23 @@ import { detectMood } from "./structuredParse.js";
 import { findOrCreateThread } from "./workoutThreads.js";
 import type { ParsedMacros, ParsedNote, ParsedWorkout } from "./parser.js";
 import type { StructuredCategories } from "./structuredParse.js";
+
+/**
+ * Delete a single timeline entry (undo of a just-saved log), scoped to the
+ * owner. FK cascades remove the linked workout/macros rows and their sets.
+ * PR records and progression events are historical maxima and intentionally
+ * left intact so undoing a log never rewrites PR history.
+ */
+export async function deleteTimelineEntry(userId: string, entryId: string): Promise<boolean> {
+  const [owned] = await db
+    .select({ id: timelineEntries.id })
+    .from(timelineEntries)
+    .where(and(eq(timelineEntries.id, entryId), eq(timelineEntries.userId, userId)))
+    .limit(1);
+  if (!owned) return false;
+  await db.delete(timelineEntries).where(eq(timelineEntries.id, entryId));
+  return true;
+}
 
 export type EntrySource =
   | "ai_chat"

@@ -21,6 +21,7 @@ import { AppHeader } from "../components/AppHeader";
 import { SwipeableRow } from "../components/SwipeableRow";
 import { EmptyState, ErrorBanner, Muted, Screen } from "../components/ui";
 import { CoachSkeleton } from "../components/Skeleton";
+import { KettlebellIndicator } from "../components/KettlebellRefresh";
 import { scheduleCoachNudges } from "../notifications/service";
 import { RequireBiometrics } from "../security/BiometricGate";
 import { colors, radius, shadows, spacing, type as typeScale } from "../theme";
@@ -181,11 +182,7 @@ export function CoachScreen() {
           showsVerticalScrollIndicator={false}
           contentContainerStyle={styles.scroll}
           refreshControl={
-            <RefreshControl
-              refreshing={loading}
-              onRefresh={loadClients}
-              tintColor={colors.accent}
-            />
+            <RefreshControl refreshing={loading} onRefresh={loadClients} tintColor="transparent" />
           }
         >
           {error ? <ErrorBanner message={error} onRetry={loadClients} /> : null}
@@ -309,6 +306,7 @@ export function CoachScreen() {
             onRemove={removeClient}
           />
         </ScrollView>
+        <KettlebellIndicator active={loading} top={8} />
       </Screen>
     </RequireBiometrics>
   );

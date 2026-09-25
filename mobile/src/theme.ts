@@ -145,4 +145,7 @@ export const fonts = {
   // Legacy aliases — now identical to sans (kept so existing references don't break)
   typewriter: Platform.select({ ios: "System", android: "sans-serif", default: "sans-serif" }),
   mono: Platform.select({ ios: "Courier New", android: "monospace", default: "monospace" }),
+  // Handwriting face for the illustrated empty states. Loaded once at app
+  // start from @expo-google-fonts/caveat (see App.tsx).
+  caveat: "Caveat_400Regular",
 } as const;

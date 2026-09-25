@@ -27,3 +27,6 @@ android/app/build/
 .freebuff/*.db
 .freebuff/*.db-shm
 .freebuff/*.db-wal
+
+# Dev tooling: live simulator mirror (screenshots regenerated every second)
+preview/_sim.png

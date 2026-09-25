@@ -99,6 +99,8 @@ export function InputBar({
   recording,
   disabled,
   draft,
+  placeholder = "Log anything…",
+  autoFocusSignal,
 }: {
   onSend: (text: string) => void;
   onMic: () => void;
@@ -107,13 +109,23 @@ export function InputBar({
   disabled?: boolean;
   /** External prefill (e.g. a repeat chip) — applied when it changes. */
   draft?: string;
+  /** Input hint; the Log screen prefills it with the last-used set. */
+  placeholder?: string;
+  /** Increment to refocus the input (e.g. after a set is logged). */
+  autoFocusSignal?: number;
 }) {
   const [text, setText] = useState("");
+  const inputRef = useRef<TextInput>(null);
 
   // Apply an externally supplied draft (repeat-chip prefill) once.
   useEffect(() => {
     if (draft) setText(draft);
   }, [draft]);
+
+  // Auto-focus the next input so logging the next set needs no extra tap.
+  useEffect(() => {
+    if (autoFocusSignal) inputRef.current?.focus();
+  }, [autoFocusSignal]);
 
   const submit = () => {
     const trimmed = text.trim();
@@ -152,10 +164,11 @@ export function InputBar({
         <Feather name="image" size={17} color={colors.muted} />
       </Pressable>
       <TextInput
+        ref={inputRef}
         style={styles.input}
         value={text}
         onChangeText={setText}
-        placeholder="Log anything…"
+        placeholder={placeholder}
         placeholderTextColor={colors.muted}
         multiline
         onSubmitEditing={submit}

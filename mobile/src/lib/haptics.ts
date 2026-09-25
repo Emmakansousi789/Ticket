@@ -16,6 +16,26 @@ export const haptics = {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
   },
 
+  /**
+   * A set (or rep) was logged — a single light impact, distinct from the
+   * PR pattern so normal training feels different from a milestone.
+   */
+  setLogged() {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+  },
+
+  /**
+   * A PR was hit — a quick double-tap followed by the success notification,
+   * so a personal record feels distinct from a normal log.
+   */
+  pr() {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    setTimeout(() => {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    }, 110);
+  },
+
   /** Warning — ambiguous input, low confidence confirmation. */
   warning() {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});

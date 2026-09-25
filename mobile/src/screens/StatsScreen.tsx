@@ -39,6 +39,8 @@ import {
   TextField,
 } from "../components/ui";
 import { StatsSkeleton } from "../components/Skeleton";
+import { KettlebellIndicator } from "../components/KettlebellRefresh";
+import { NotebookEmpty } from "../components/NotebookEmpty";
 import { GoalCard } from "../components/goals";
 import { BenchmarkCard } from "../components/benchmarks";
 import { ManageNavigation } from "../components/ManageNavigation";
@@ -356,421 +358,436 @@ export function StatsScreen() {
   return (
     <Screen>
       <AppHeader title="Stats" />
-      {loading ? (
-        <StatsSkeleton />
-      ) : (
-        <ScrollView
-          showsVerticalScrollIndicator={false}
-          refreshControl={
-            <RefreshControl refreshing={loading} onRefresh={load} tintColor={colors.accent} />
-          }
-        >
-          {error ? <ErrorBanner message={error} onRetry={load} /> : null}
+      {/* Kept mounted through refresh so the kettlebell indicator can spin. */}
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl refreshing={loading} onRefresh={load} tintColor="transparent" />
+        }
+      >
+        {loading ? (
+          <StatsSkeleton />
+        ) : (
+          <>
+            {error ? <ErrorBanner message={error} onRetry={load} /> : null}
 
-          {/* Filter pills */}
-          <View style={styles.filterRow}>
-            {FILTER_TABS.map((tab) => (
-              <Pressable
-                key={tab.key}
-                onPress={() => switchFilter(tab.key)}
-                hitSlop={8}
-                style={({ pressed }) => [
-                  styles.filterPill,
-                  activeFilter === tab.key && styles.filterPillActive,
-                  pressed && styles.pressed,
-                ]}
-                accessibilityLabel={`Filter: ${tab.label}`}
-              >
-                <Text
-                  style={[
-                    styles.filterPillText,
-                    activeFilter === tab.key && styles.filterPillTextActive,
+            {/* Filter pills */}
+            <View style={styles.filterRow}>
+              {FILTER_TABS.map((tab) => (
+                <Pressable
+                  key={tab.key}
+                  onPress={() => switchFilter(tab.key)}
+                  hitSlop={8}
+                  style={({ pressed }) => [
+                    styles.filterPill,
+                    activeFilter === tab.key && styles.filterPillActive,
+                    pressed && styles.pressed,
                   ]}
+                  accessibilityLabel={`Filter: ${tab.label}`}
                 >
-                  {tab.label}
-                </Text>
-              </Pressable>
-            ))}
-          </View>
-
-          <Animated.View style={{ opacity: contentOpacity }}>
-            {/* ─── Training Benchmarks ─── */}
-            {activeFilter !== "vitality" ? (
-              <>
-                <SectionTitle>Training Benchmarks</SectionTitle>
-                {visibleBenchmarks.length === 0 ? (
-                  <EmptyState
-                    title="No benchmarks logged yet"
-                    icon="activity"
-                    hint="Log a named workout (Fran, Murph, 5K) or a lift PR and it shows here with a trend line."
-                  />
-                ) : (
-                  visibleBenchmarks.map((b) => (
-                    <BenchmarkCard
-                      key={b.id}
-                      benchmark={b}
-                      onPress={() => navigation.navigate("BenchmarkDetail", { benchmarkId: b.id })}
-                    />
-                  ))
-                )}
-
-                {/* Goals */}
-                <View style={styles.goalsHeader}>
-                  <SectionTitle>Goals</SectionTitle>
-                  <Pressable
-                    onPress={() => setShowForm((s) => !s)}
-                    hitSlop={8}
-                    style={({ pressed }) => [styles.newGoalBtn, pressed && styles.pressed]}
-                    accessibilityLabel="New goal"
+                  <Text
+                    style={[
+                      styles.filterPillText,
+                      activeFilter === tab.key && styles.filterPillTextActive,
+                    ]}
                   >
-                    <Feather name={showForm ? "x" : "plus"} size={13} color={colors.accent} />
-                    <Text style={styles.newGoalText}>{showForm ? "Close" : "New goal"}</Text>
-                  </Pressable>
-                </View>
+                    {tab.label}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
 
-                {/* Goal form rendered as a bottom-sheet modal */}
-                <Modal
-                  visible={showForm}
-                  transparent
-                  animationType="slide"
-                  onRequestClose={() => setShowForm(false)}
-                >
-                  <Pressable style={styles.modalOverlay} onPress={() => setShowForm(false)}>
-                    <Pressable style={styles.sheet} onPress={(e) => e.stopPropagation()}>
-                      <View style={styles.sheetHandle} />
-                      <Text style={styles.formTitle}>New goal</Text>
-                      <View style={styles.providerRow}>
-                        {GOAL_TYPES.map((o) => (
-                          <Pressable
-                            key={o.value}
-                            onPress={() => selectType(o.value)}
-                            hitSlop={6}
-                            style={({ pressed }) => [
-                              styles.providerPill,
-                              formType === o.value && styles.providerPillActive,
-                              pressed && styles.pressed,
-                            ]}
-                          >
-                            <Text
-                              style={[
-                                styles.providerPillText,
-                                formType === o.value && styles.providerPillTextActive,
+            <Animated.View style={{ opacity: contentOpacity }}>
+              {/* ─── Training Benchmarks ─── */}
+              {activeFilter !== "vitality" ? (
+                <>
+                  <SectionTitle>Training Benchmarks</SectionTitle>
+                  {visibleBenchmarks.length === 0 ? (
+                    <EmptyState
+                      title="No benchmarks logged yet"
+                      icon="activity"
+                      hint="Log a named workout (Fran, Murph, 5K) or a lift PR and it shows here with a trend line."
+                    />
+                  ) : (
+                    visibleBenchmarks.map((b) => (
+                      <BenchmarkCard
+                        key={b.id}
+                        benchmark={b}
+                        onPress={() =>
+                          navigation.navigate("BenchmarkDetail", { benchmarkId: b.id })
+                        }
+                      />
+                    ))
+                  )}
+
+                  {/* Goals */}
+                  <View style={styles.goalsHeader}>
+                    <SectionTitle>Goals</SectionTitle>
+                    <Pressable
+                      onPress={() => setShowForm((s) => !s)}
+                      hitSlop={8}
+                      style={({ pressed }) => [styles.newGoalBtn, pressed && styles.pressed]}
+                      accessibilityLabel="New goal"
+                    >
+                      <Feather name={showForm ? "x" : "plus"} size={13} color={colors.accent} />
+                      <Text style={styles.newGoalText}>{showForm ? "Close" : "New goal"}</Text>
+                    </Pressable>
+                  </View>
+
+                  {/* Goal form rendered as a bottom-sheet modal */}
+                  <Modal
+                    visible={showForm}
+                    transparent
+                    animationType="slide"
+                    onRequestClose={() => setShowForm(false)}
+                  >
+                    <Pressable style={styles.modalOverlay} onPress={() => setShowForm(false)}>
+                      <Pressable style={styles.sheet} onPress={(e) => e.stopPropagation()}>
+                        <View style={styles.sheetHandle} />
+                        <Text style={styles.formTitle}>New goal</Text>
+                        <View style={styles.providerRow}>
+                          {GOAL_TYPES.map((o) => (
+                            <Pressable
+                              key={o.value}
+                              onPress={() => selectType(o.value)}
+                              hitSlop={6}
+                              style={({ pressed }) => [
+                                styles.providerPill,
+                                formType === o.value && styles.providerPillActive,
+                                pressed && styles.pressed,
                               ]}
                             >
-                              {o.label}
-                            </Text>
-                          </Pressable>
-                        ))}
-                      </View>
-                      <TextField
-                        label="Name"
-                        value={formName}
-                        onChangeText={setFormName}
-                        placeholder={
-                          formType === "lift"
-                            ? "Back Squat"
-                            : isTimeType(formType)
-                              ? "Fran"
-                              : "Body weight"
-                        }
-                        autoCapitalize="words"
-                      />
-                      <View style={styles.formRow}>
-                        <View style={styles.formTarget}>
-                          <TextField
-                            label={
-                              isTimeType(formType) ? "Target time (mm:ss or sec)" : "Target value"
-                            }
-                            value={formTarget}
-                            onChangeText={setFormTarget}
-                            placeholder={isTimeType(formType) ? "5:00" : "140"}
-                            keyboardType={
-                              isTimeType(formType) ? "numbers-and-punctuation" : "decimal-pad"
-                            }
-                          />
+                              <Text
+                                style={[
+                                  styles.providerPillText,
+                                  formType === o.value && styles.providerPillTextActive,
+                                ]}
+                              >
+                                {o.label}
+                              </Text>
+                            </Pressable>
+                          ))}
                         </View>
-                        <View style={styles.formUnit}>
-                          <TextField
-                            label="Unit"
-                            value={formUnit}
-                            onChangeText={setFormUnit}
-                            placeholder="kg"
-                            autoCapitalize="none"
-                          />
-                        </View>
-                      </View>
-                      <TextField
-                        label="Deadline (optional)"
-                        value={formDeadline}
-                        onChangeText={setFormDeadline}
-                        placeholder="YYYY-MM-DD"
-                        autoCapitalize="none"
-                        autoCorrect={false}
-                      />
-                      <Button
-                        label="Save goal"
-                        onPress={saveGoal}
-                        loading={formBusy}
-                        icon="check"
-                      />
-                    </Pressable>
-                  </Pressable>
-                </Modal>
-
-                {/* Macro goal editor (Vitality) */}
-                <Modal
-                  visible={showMacroForm}
-                  transparent
-                  animationType="slide"
-                  onRequestClose={() => setShowMacroForm(false)}
-                >
-                  <Pressable style={styles.modalOverlay} onPress={() => setShowMacroForm(false)}>
-                    <Pressable style={styles.sheet} onPress={(e) => e.stopPropagation()}>
-                      <View style={styles.sheetHandle} />
-                      <Text style={styles.formTitle}>Daily macro goals</Text>
-                      <Muted>Leave a field blank to skip it. Clear all to remove goals.</Muted>
-                      <TextField
-                        label="Calories"
-                        value={mCal}
-                        onChangeText={setMCal}
-                        placeholder="2400"
-                        keyboardType="number-pad"
-                      />
-                      <View style={styles.formRow}>
-                        <View style={styles.formTarget}>
-                          <TextField
-                            label="Protein (g)"
-                            value={mProtein}
-                            onChangeText={setMProtein}
-                            placeholder="160"
-                            keyboardType="number-pad"
-                          />
-                        </View>
-                        <View style={styles.formUnit}>
-                          <TextField
-                            label="Carbs (g)"
-                            value={mCarbs}
-                            onChangeText={setMCarbs}
-                            placeholder="250"
-                            keyboardType="number-pad"
-                          />
-                        </View>
-                      </View>
-                      <TextField
-                        label="Fat (g)"
-                        value={mFat}
-                        onChangeText={setMFat}
-                        placeholder="70"
-                        keyboardType="number-pad"
-                      />
-                      <Button
-                        label="Save goals"
-                        onPress={saveMacroGoals}
-                        loading={macroBusy}
-                        icon="check"
-                      />
-                    </Pressable>
-                  </Pressable>
-                </Modal>
-
-                {visibleGoals.length === 0 && !showForm ? (
-                  <EmptyState
-                    title="No goals yet"
-                    icon="target"
-                    hint="Set a target and Ticket tracks it from your logs."
-                  />
-                ) : (
-                  visibleGoals.map((g) => <GoalCard key={g.id} goal={g} onAbandon={abandonGoal} />)
-                )}
-
-                {/* Personal records */}
-                <SectionTitle>Personal records</SectionTitle>
-                {visiblePrs.length === 0 ? (
-                  <EmptyState
-                    title="No PRs yet"
-                    icon="award"
-                    hint="Log a workout and beat a previous best."
-                  />
-                ) : (
-                  visiblePrs.map((p) => {
-                    const benchmark = benchmarkForPr(p, benchmarks);
-                    const content = (
-                      <Card>
-                        <View style={styles.prRow}>
-                          <View style={styles.prNameRow}>
-                            <Feather name="award" size={14} color={colors.accent} />
-                            <Text style={styles.prName}>{p.movement}</Text>
+                        <TextField
+                          label="Name"
+                          value={formName}
+                          onChangeText={setFormName}
+                          placeholder={
+                            formType === "lift"
+                              ? "Back Squat"
+                              : isTimeType(formType)
+                                ? "Fran"
+                                : "Body weight"
+                          }
+                          autoCapitalize="words"
+                        />
+                        <View style={styles.formRow}>
+                          <View style={styles.formTarget}>
+                            <TextField
+                              label={
+                                isTimeType(formType) ? "Target time (mm:ss or sec)" : "Target value"
+                              }
+                              value={formTarget}
+                              onChangeText={setFormTarget}
+                              placeholder={isTimeType(formType) ? "5:00" : "140"}
+                              keyboardType={
+                                isTimeType(formType) ? "numbers-and-punctuation" : "decimal-pad"
+                              }
+                            />
                           </View>
-                          <View style={styles.prRight}>
-                            <Text style={styles.prValue}>{formatValue(p)}</Text>
-                            {benchmark ? (
-                              <Feather name="chevron-right" size={14} color={colors.muted} />
-                            ) : null}
+                          <View style={styles.formUnit}>
+                            <TextField
+                              label="Unit"
+                              value={formUnit}
+                              onChangeText={setFormUnit}
+                              placeholder="kg"
+                              autoCapitalize="none"
+                            />
                           </View>
                         </View>
-                        <Muted>{shortDate(p.achievedAt)}</Muted>
-                      </Card>
-                    );
-                    return benchmark ? (
-                      <Pressable
-                        key={p.id}
-                        onPress={() =>
-                          navigation.navigate("BenchmarkDetail", { benchmarkId: benchmark.id })
-                        }
-                        hitSlop={4}
-                        style={({ pressed }) => pressed && styles.pressed}
-                      >
-                        {content}
+                        <TextField
+                          label="Deadline (optional)"
+                          value={formDeadline}
+                          onChangeText={setFormDeadline}
+                          placeholder="YYYY-MM-DD"
+                          autoCapitalize="none"
+                          autoCorrect={false}
+                        />
+                        <Button
+                          label="Save goal"
+                          onPress={saveGoal}
+                          loading={formBusy}
+                          icon="check"
+                        />
                       </Pressable>
-                    ) : (
-                      <React.Fragment key={p.id}>{content}</React.Fragment>
-                    );
-                  })
-                )}
+                    </Pressable>
+                  </Modal>
 
-                {/* e1RM progression charts (lifts with 2+ logged sessions) */}
-                {showProgressions && lifts.length > 0 ? (
-                  <>
-                    <SectionTitle>e1RM progression</SectionTitle>
-                    {lifts.map((lift) => (
-                      <Card key={lift.movementId}>
-                        <Text style={styles.prName}>{lift.movement}</Text>
-                        <Muted>
-                          best {Math.round(lift.best)} {liftUnit} · {lift.count} sessions
-                        </Muted>
-                        <LiftTrendChart lift={lift} unit={liftUnit} />
-                      </Card>
-                    ))}
-                  </>
-                ) : null}
+                  {/* Macro goal editor (Vitality) */}
+                  <Modal
+                    visible={showMacroForm}
+                    transparent
+                    animationType="slide"
+                    onRequestClose={() => setShowMacroForm(false)}
+                  >
+                    <Pressable style={styles.modalOverlay} onPress={() => setShowMacroForm(false)}>
+                      <Pressable style={styles.sheet} onPress={(e) => e.stopPropagation()}>
+                        <View style={styles.sheetHandle} />
+                        <Text style={styles.formTitle}>Daily macro goals</Text>
+                        <Muted>Leave a field blank to skip it. Clear all to remove goals.</Muted>
+                        <TextField
+                          label="Calories"
+                          value={mCal}
+                          onChangeText={setMCal}
+                          placeholder="2400"
+                          keyboardType="number-pad"
+                        />
+                        <View style={styles.formRow}>
+                          <View style={styles.formTarget}>
+                            <TextField
+                              label="Protein (g)"
+                              value={mProtein}
+                              onChangeText={setMProtein}
+                              placeholder="160"
+                              keyboardType="number-pad"
+                            />
+                          </View>
+                          <View style={styles.formUnit}>
+                            <TextField
+                              label="Carbs (g)"
+                              value={mCarbs}
+                              onChangeText={setMCarbs}
+                              placeholder="250"
+                              keyboardType="number-pad"
+                            />
+                          </View>
+                        </View>
+                        <TextField
+                          label="Fat (g)"
+                          value={mFat}
+                          onChangeText={setMFat}
+                          placeholder="70"
+                          keyboardType="number-pad"
+                        />
+                        <Button
+                          label="Save goals"
+                          onPress={saveMacroGoals}
+                          loading={macroBusy}
+                          icon="check"
+                        />
+                      </Pressable>
+                    </Pressable>
+                  </Modal>
 
-                {/* Progression upgrades (strength variation upgrades) */}
-                {showProgressions ? (
-                  <>
-                    <SectionTitle>Progression upgrades</SectionTitle>
-                    {visibleProgressions.length === 0 ? (
-                      <EmptyState
-                        title="None yet"
-                        hint="Moving to a harder variation (e.g. step-ups → box jumps) shows up here."
-                      />
-                    ) : (
-                      visibleProgressions.map((p) => (
-                        <Card key={p.id}>
-                          {p.kind === "equipment_change" ? (
-                            <>
-                              <Text style={styles.progText}>{p.toMovement ?? p.family}</Text>
-                              <Text style={styles.progText}>{p.detail ?? "heavier equipment"}</Text>
-                            </>
-                          ) : (
-                            <Text style={styles.progText}>
-                              {p.fromMovement ?? "Baseline"} → {p.toMovement ?? "harder variation"}
-                            </Text>
-                          )}
+                  {visibleGoals.length === 0 && !showForm ? (
+                    <EmptyState
+                      title="No goals yet"
+                      icon="target"
+                      hint="Set a target and Ticket tracks it from your logs."
+                    />
+                  ) : (
+                    visibleGoals.map((g) => (
+                      <GoalCard key={g.id} goal={g} onAbandon={abandonGoal} />
+                    ))
+                  )}
+
+                  {/* Personal records */}
+                  <SectionTitle>Personal records</SectionTitle>
+                  {visiblePrs.length === 0 ? (
+                    <EmptyState
+                      title="No PRs yet"
+                      icon="award"
+                      hint="Log a workout and beat a previous best."
+                    />
+                  ) : (
+                    visiblePrs.map((p) => {
+                      const benchmark = benchmarkForPr(p, benchmarks);
+                      const content = (
+                        <Card>
+                          <View style={styles.prRow}>
+                            <View style={styles.prNameRow}>
+                              <Feather name="award" size={14} color={colors.accent} />
+                              <Text style={styles.prName}>{p.movement}</Text>
+                            </View>
+                            <View style={styles.prRight}>
+                              <Text style={styles.prValue}>{formatValue(p)}</Text>
+                              {benchmark ? (
+                                <Feather name="chevron-right" size={14} color={colors.muted} />
+                              ) : null}
+                            </View>
+                          </View>
                           <Muted>{shortDate(p.achievedAt)}</Muted>
                         </Card>
-                      ))
-                    )}
-                  </>
-                ) : null}
+                      );
+                      return benchmark ? (
+                        <Pressable
+                          key={p.id}
+                          onPress={() =>
+                            navigation.navigate("BenchmarkDetail", { benchmarkId: benchmark.id })
+                          }
+                          hitSlop={4}
+                          style={({ pressed }) => pressed && styles.pressed}
+                        >
+                          {content}
+                        </Pressable>
+                      ) : (
+                        <React.Fragment key={p.id}>{content}</React.Fragment>
+                      );
+                    })
+                  )}
 
-                {/* Recent workouts (conditioning WODs) */}
-                {showWorkouts ? (
-                  <>
-                    <SectionTitle>Recent workouts</SectionTitle>
-                    {visibleWorkouts.length === 0 ? (
-                      <EmptyState title="No workouts yet" hint="Your logged WODs appear here." />
-                    ) : (
-                      visibleWorkouts.map((w) => (
-                        <Card key={w.id}>
-                          <Text style={styles.prName}>{w.title ?? "Workout"}</Text>
-                          {w.completedAt ? <Muted>{shortDate(w.completedAt)}</Muted> : null}
+                  {/* e1RM progression charts (lifts with 2+ logged sessions) */}
+                  {showProgressions && lifts.length > 0 ? (
+                    <>
+                      <SectionTitle>e1RM progression</SectionTitle>
+                      {lifts.map((lift) => (
+                        <Card key={lift.movementId}>
+                          <Text style={styles.prName}>{lift.movement}</Text>
+                          <Muted>
+                            best {Math.round(lift.best)} {liftUnit} · {lift.count} sessions
+                          </Muted>
+                          <LiftTrendChart lift={lift} unit={liftUnit} />
                         </Card>
-                      ))
-                    )}
-                  </>
-                ) : null}
-              </>
-            ) : null}
+                      ))}
+                    </>
+                  ) : null}
 
-            {/* ─── Daily Vitality ─── */}
-            {showVitality ? (
-              <>
-                <SectionTitle>Daily Vitality</SectionTitle>
-
-                {visibleVitality.length === 0 ? (
-                  <EmptyState
-                    title="No vitality data yet"
-                    icon="heart"
-                    hint="Connect a wearable or log your sleep, recovery, and mood to see insights here."
-                  />
-                ) : (
-                  visibleVitality.map((v) => {
-                    switch (v.category) {
-                      case "sleep":
-                        return <SleepCard key="sleep" data={v} />;
-                      case "hrv":
-                        return <HrvCard key="hrv" data={v} />;
-                      case "macros":
-                        return (
-                          <MacrosCard
-                            key="macros"
-                            data={v}
-                            goals={macroGoals}
-                            onEditGoals={openMacroForm}
-                          />
-                        );
-                      case "mood":
-                        return <MoodCard key="mood" data={v} />;
-                      case "stress":
-                        return <StressCard key="stress" data={v} />;
-                      default:
-                        return null;
-                    }
-                  })
-                )}
-
-                <ManageDashboard
-                  pinned={vitalityPinned}
-                  hidden={vitalityHidden}
-                  onToggle={toggleVitalityCategory}
-                />
-              </>
-            ) : null}
-
-            {/* Timeline (only on the All view) */}
-            {showTimeline ? (
-              <>
-                <SectionTitle>Timeline</SectionTitle>
-                {data.timeline.length === 0 ? (
-                  <EmptyState title="Nothing on the timeline yet" />
-                ) : (
-                  data.timeline.map((e) => (
-                    <Card key={e.id}>
-                      <View style={styles.prRow}>
-                        <Text style={styles.prName}>
-                          {e.entryDate} · {e.entryType}
-                        </Text>
-                        <Pill
-                          label={e.source.replace(/_/g, " ")}
-                          tone={e.source.startsWith("ai_") ? "accent" : "default"}
+                  {/* Progression upgrades (strength variation upgrades) */}
+                  {showProgressions ? (
+                    <>
+                      <SectionTitle>Progression upgrades</SectionTitle>
+                      {visibleProgressions.length === 0 ? (
+                        <EmptyState
+                          title="None yet"
+                          hint="Moving to a harder variation (e.g. step-ups → box jumps) shows up here."
                         />
-                      </View>
-                    </Card>
-                  ))
-                )}
-              </>
-            ) : null}
+                      ) : (
+                        visibleProgressions.map((p) => (
+                          <Card key={p.id}>
+                            {p.kind === "equipment_change" ? (
+                              <>
+                                <Text style={styles.progText}>{p.toMovement ?? p.family}</Text>
+                                <Text style={styles.progText}>
+                                  {p.detail ?? "heavier equipment"}
+                                </Text>
+                              </>
+                            ) : (
+                              <Text style={styles.progText}>
+                                {p.fromMovement ?? "Baseline"} →{" "}
+                                {p.toMovement ?? "harder variation"}
+                              </Text>
+                            )}
+                            <Muted>{shortDate(p.achievedAt)}</Muted>
+                          </Card>
+                        ))
+                      )}
+                    </>
+                  ) : null}
 
-            {/* Manage Navigation drawer (always available, any filter) */}
-            <ManageNavigation
-              feedHidden={feedHidden}
-              onToggleFeed={toggleFeedHidden}
-              digestMode={digestMode}
-              onToggleDigest={toggleDigestMode}
-            />
-          </Animated.View>
-        </ScrollView>
-      )}
+                  {/* Recent workouts (conditioning WODs) */}
+                  {showWorkouts ? (
+                    <>
+                      <SectionTitle>Recent workouts</SectionTitle>
+                      {visibleWorkouts.length === 0 ? (
+                        <NotebookEmpty
+                          title="No workouts yet"
+                          hint="A blank page — your logged WODs will appear here."
+                          doodle="activity"
+                        />
+                      ) : (
+                        visibleWorkouts.map((w) => (
+                          <Card key={w.id}>
+                            <Text style={styles.prName}>{w.title ?? "Workout"}</Text>
+                            {w.completedAt ? <Muted>{shortDate(w.completedAt)}</Muted> : null}
+                          </Card>
+                        ))
+                      )}
+                    </>
+                  ) : null}
+                </>
+              ) : null}
+
+              {/* ─── Daily Vitality ─── */}
+              {showVitality ? (
+                <>
+                  <SectionTitle>Daily Vitality</SectionTitle>
+
+                  {visibleVitality.length === 0 ? (
+                    <EmptyState
+                      title="No vitality data yet"
+                      icon="heart"
+                      hint="Connect a wearable or log your sleep, recovery, and mood to see insights here."
+                    />
+                  ) : (
+                    visibleVitality.map((v) => {
+                      switch (v.category) {
+                        case "sleep":
+                          return <SleepCard key="sleep" data={v} />;
+                        case "hrv":
+                          return <HrvCard key="hrv" data={v} />;
+                        case "macros":
+                          return (
+                            <MacrosCard
+                              key="macros"
+                              data={v}
+                              goals={macroGoals}
+                              onEditGoals={openMacroForm}
+                            />
+                          );
+                        case "mood":
+                          return <MoodCard key="mood" data={v} />;
+                        case "stress":
+                          return <StressCard key="stress" data={v} />;
+                        default:
+                          return null;
+                      }
+                    })
+                  )}
+
+                  <ManageDashboard
+                    pinned={vitalityPinned}
+                    hidden={vitalityHidden}
+                    onToggle={toggleVitalityCategory}
+                  />
+                </>
+              ) : null}
+
+              {/* Timeline (only on the All view) */}
+              {showTimeline ? (
+                <>
+                  <SectionTitle>Timeline</SectionTitle>
+                  {data.timeline.length === 0 ? (
+                    <EmptyState title="Nothing on the timeline yet" />
+                  ) : (
+                    data.timeline.map((e) => (
+                      <Card key={e.id}>
+                        <View style={styles.prRow}>
+                          <Text style={styles.prName}>
+                            {e.entryDate} · {e.entryType}
+                          </Text>
+                          <Pill
+                            label={e.source.replace(/_/g, " ")}
+                            tone={e.source.startsWith("ai_") ? "accent" : "default"}
+                          />
+                        </View>
+                      </Card>
+                    ))
+                  )}
+                </>
+              ) : null}
+
+              {/* Manage Navigation drawer (always available, any filter) */}
+              <ManageNavigation
+                feedHidden={feedHidden}
+                onToggleFeed={toggleFeedHidden}
+                digestMode={digestMode}
+                onToggleDigest={toggleDigestMode}
+              />
+            </Animated.View>
+          </>
+        )}
+      </ScrollView>
+      <KettlebellIndicator active={loading} top={8} />
     </Screen>
   );
 }

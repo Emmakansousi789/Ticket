@@ -47,6 +47,7 @@
 - [x] Replace the explicit “Feed coming soon” screen with a complete feed experience — done: Feed is now a real cross-day activity timeline with category filters (training / nutrition / recovery), collapsible day sections, and skeleton loading. It can also be hidden entirely via Account → Manage Navigation.
 - [ ] Verify production backups, monitoring, CORS, rate limits, error reporting, and secret management.
 - [ ] Finish the FreeBuff → Ticket rename internals: **code-side done** (migration `0021`, applied locally) — remaining: apply to the production/staging DB at deploy time, and optionally rename docker-compose Postgres credentials/volume (requires DB recreation). The crypto AAD in `api/src/lib/secretBox.ts` must stay `freebuff:dek` (renaming invalidates all previously encrypted data).
+- [ ] Remove the dev sign-in shortcuts before any TestFlight/Play build: `mobile/src/auth/devBypass.ts` now has `DEV_AUTH_BYPASS = false` and a `DEV_AUTO_LOGIN` constant set to the seeded `coach@ticket.app` / `password123` demo credentials, which auto-sign-in on cold start (added 2026-09-24 — the iOS simulator cannot type into the sign-in screen, so this is how the simulator runs as coach for end-to-end testing). Set `DEV_AUTO_LOGIN = null` for release and keep `DEV_AUTH_BYPASS = false` (the old fake-athlete bypass sent unauthenticated requests that 401).
 
 ## Health & Compliance
 
@@ -117,6 +118,14 @@ The Ticket API runs persistently via `launchctl submit -l ticket-api-dev` on por
 8. Upload the tested builds, add review notes, verify every URL, and submit.
 
 The seeded review accounts are `coach@ticket.app` and `athlete@ticket.app` with password `password123`, but they must be recreated and verified in the actual review environment before being supplied to reviewers. Never rely on local seed data for a production submission.
+
+## Branch `feature/micro-interactions` (not merged; review before adopting)
+
+- [x] Micro-interaction polish pass on branch `feature/micro-interactions` (2026-09-24): splash logo bounce; skeleton cards in place of the `LoadingState` spinner; time-of-day greeting + client-derived streak badge on Log; set-logged haptics with a distinct PR pattern; auto-focusing input prefilled with the last set; “Logged … · Undo” toast (backed by a new `DELETE /timeline/:id` route — undo deletes the entry and cascades its workout/macros, but PR records and progression events are intentionally kept); confetti + checkmark PR banner; kettlebell pull-to-refresh overlay on Feed/Stats/Coach; tab micro-bounce; slide-from-right page transitions; illustrated notebook empty states (Caveat font via `@expo-google-fonts/caveat`); opt-in pen-scratch sound (default off, synthesized WAV, no binary asset).
+- [ ] Kettlebell pull-to-refresh only animates while the refresh is running, not during the pull gesture itself. A true pull-follow animation needs a custom ScrollView/`RefreshControl` wrapper (or reanimated) — polish follow-up.
+- [ ] The logging streak is derived client-side from timeline day keys (no server-side streak state), so it counts days with *any* entry and resets on devices with skewed clocks. A server-computed streak is a later feature.
+- [ ] The undo toast depends on the new `DELETE /timeline/:id` API route — both halves ship on this branch, so the feature only works once the branch (or its backend part) is deployed.
+- [ ] Undo only covers entries saved in this session. Historical entries still have no delete UI beyond client/block moderation flows.
 
 ## Standing instruction
 

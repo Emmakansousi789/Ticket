@@ -1,6 +1,5 @@
 import React, { useEffect } from "react";
-import { AppState, StyleSheet, Text, View } from "react-native";
-import { LinearGradient } from "expo-linear-gradient";
+import { AppState } from "react-native";
 import { DefaultTheme, NavigationContainer, type Theme } from "@react-navigation/native";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
@@ -12,8 +11,9 @@ import {
   registerPushTokenWithServer,
   scheduleWeeklySummary,
 } from "../notifications/service";
-import { colors, fonts, gradients, radius, shadows, spacing } from "../theme";
+import { colors, fonts } from "../theme";
 import { BinderTabBar } from "./BinderTabBar";
+import { SplashScreen } from "../components/SplashScreen";
 import { SignInScreen } from "../screens/SignInScreen";
 import { SignUpScreen } from "../screens/SignUpScreen";
 import { VerifyEmailScreen } from "../screens/VerifyEmailScreen";
@@ -101,6 +101,9 @@ function AppFlow() {
         headerTitleStyle: { color: colors.text, fontWeight: "700", fontFamily: fonts.sans },
         headerBackTitleStyle: { fontFamily: fonts.sans },
         contentStyle: { backgroundColor: colors.bg },
+        // Pages slide in from the right (Journal-like page turns) instead of
+        // the default snap/fade. Modals keep their bottom-sheet motion.
+        animation: "slide_from_right",
       }}
     >
       <RootStack.Screen name="Tabs" component={MainTabs} options={{ headerShown: false }} />
@@ -122,7 +125,7 @@ function AppFlow() {
       <RootStack.Screen
         name="Account"
         component={AccountScreen}
-        options={{ headerShown: false, presentation: "modal" }}
+        options={{ headerShown: false, presentation: "modal", animation: "slide_from_bottom" }}
       />
       <RootStack.Screen
         name="Wearables"
@@ -167,13 +170,7 @@ export function RootNavigator() {
   return (
     <NavigationContainer theme={navTheme}>
       {status === "loading" ? (
-        <LinearGradient colors={gradients.screen} style={styles.splash}>
-          <View style={[styles.splashLogo, shadows.button]}>
-            <LinearGradient colors={gradients.avatar} style={StyleSheet.absoluteFill} />
-            <Text style={styles.splashMark}>F</Text>
-          </View>
-          <Text style={styles.splashText}>Ticket</Text>
-        </LinearGradient>
+        <SplashScreen />
       ) : status === "signedOut" ? (
         <AuthFlow />
       ) : status === "onboarding" ? (
@@ -184,28 +181,3 @@ export function RootNavigator() {
     </NavigationContainer>
   );
 }
-
-const styles = StyleSheet.create({
-  splash: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    gap: spacing.md,
-  },
-  splashLogo: {
-    width: 72,
-    height: 72,
-    borderRadius: radius.xl,
-    alignItems: "center",
-    justifyContent: "center",
-    overflow: "hidden",
-  },
-  splashMark: { color: colors.onAccent, fontSize: 34, fontWeight: "800" },
-  splashText: {
-    color: colors.accent,
-    fontSize: 26,
-    fontFamily: fonts.sans,
-    fontWeight: "700",
-    letterSpacing: -0.5,
-  },
-});

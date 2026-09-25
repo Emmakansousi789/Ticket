@@ -3,18 +3,28 @@ import { Animated, Easing, StyleSheet, Text, View } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import type { Pr } from "../api/types";
 import { formatPr } from "../lib/formatters";
+import { ConfettiBurst } from "./ConfettiBurst";
 import { colors, radius, shadows, spacing, type as typeScale } from "../theme";
 
 /**
  * Warm, short-lived celebration shown when a log produces a new PR.
- * Fades + rises in, holds, then fades out. Rendering is controlled by the
- * parent (which clears the `prs` prop after the animation).
+ * Fades + rises in with a popping checkmark and a one-shot confetti burst,
+ * holds, then fades out. Rendering is controlled by the parent (which clears
+ * the `prs` prop after the animation).
  */
 export function PrCelebration({ prs, onDone }: { prs: Pr[]; onDone: () => void }) {
   const anim = useRef(new Animated.Value(0)).current;
+  const check = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
     if (prs.length === 0) return;
+    check.setValue(0);
+    Animated.spring(check, {
+      toValue: 1,
+      friction: 4,
+      tension: 140,
+      useNativeDriver: true,
+    }).start();
     Animated.sequence([
       Animated.timing(anim, {
         toValue: 1,
@@ -32,40 +42,64 @@ export function PrCelebration({ prs, onDone }: { prs: Pr[]; onDone: () => void }
     ]).start(({ finished }) => {
       if (finished) onDone();
     });
-  }, [anim, prs, onDone]);
+  }, [anim, check, prs, onDone]);
 
   if (prs.length === 0) return null;
 
   return (
-    <Animated.View
-      style={[
-        styles.wrap,
-        {
-          opacity: anim,
-          transform: [
+    <View style={styles.outer}>
+      <Animated.View
+        style={[
+          styles.wrap,
+          {
+            opacity: anim,
+            transform: [
+              {
+                translateY: anim.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }),
+              },
+            ],
+          },
+        ]}
+        accessibilityLiveRegion="polite"
+        accessibilityLabel={`New personal record: ${prs.map((p) => p.movement).join(", ")}`}
+      >
+        <Animated.View
+          style={[
+            styles.checkCircle,
             {
-              translateY: anim.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }),
+              transform: [{ scale: check }],
+              opacity: check,
             },
-          ],
-        },
-      ]}
-      accessibilityLiveRegion="polite"
-      accessibilityLabel={`New personal record: ${prs.map((p) => p.movement).join(", ")}`}
-    >
-      <Feather name="award" size={16} color={colors.onAccent} />
-      <View style={styles.textWrap}>
-        <Text style={styles.title}>
-          {prs.length === 1 ? "New personal record!" : `${prs.length} new personal records!`}
-        </Text>
-        <Text style={styles.detail} numberOfLines={2}>
-          {prs.map((p) => `${p.movement} — ${formatPr(p)}`).join(" · ")}
-        </Text>
-      </View>
-    </Animated.View>
+          ]}
+        >
+          <Feather name="check" size={13} color={colors.accent} />
+        </Animated.View>
+        <View style={styles.textWrap}>
+          <Text style={styles.title}>
+            {prs.length === 1 ? "New personal record!" : `${prs.length} new personal records!`}
+          </Text>
+          <Text style={styles.detail} numberOfLines={2}>
+            {prs.map((p) => `${p.movement} — ${formatPr(p)}`).join(" · ")}
+          </Text>
+        </View>
+      </Animated.View>
+      <ConfettiBurst trigger={prs} />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  outer: {
+    position: "relative",
+  },
+  checkCircle: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: colors.onAccent,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   wrap: {
     flexDirection: "row",
     alignItems: "center",

@@ -295,6 +295,8 @@ export type LogResult =
       goalHits: Goal[];
       categories?: StructuredCategories;
       transcript?: string;
+      /** Server-side save details — `entry.id` powers the undo toast. */
+      saved?: { entry?: { id?: string } };
     }
   | {
       status: "needs_confirmation";

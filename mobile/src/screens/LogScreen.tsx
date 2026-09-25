@@ -1,4 +1,4 @@
-import React, { useCallback, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
@@ -12,6 +12,8 @@ import { ConnectWatchCard } from "../components/ConnectWatchCard";
 import { DailySummary } from "../components/DailySummary";
 import { RepeatChips } from "../components/RepeatChips";
 import { PrCelebration } from "../components/PrCelebration";
+import { UndoToast } from "../components/UndoToast";
+import { StreakBadge } from "../components/StreakBadge";
 import { pickRepeatSuggestions, type RepeatSuggestion } from "../lib/logSuggestions";
 import { buildWeeklyRecap } from "../lib/weeklyRecap";
 import { WeeklyRecapCard } from "../components/WeeklyRecapCard";
@@ -22,6 +24,11 @@ import { enqueueItem, newItemId } from "../lib/offlineQueue";
 import { categorizeLogInput } from "../lib/structuredParse";
 import { formatPr } from "../lib/formatters";
 import { haptics } from "../lib/haptics";
+import { computeStreak } from "../lib/streak";
+import { currentGreeting } from "../lib/greeting";
+import { describeLoggedEntry, firstSetLine } from "../lib/logSummary";
+import { playPenScratch } from "../lib/sounds";
+import { todayKey } from "../lib/dates";
 import { colors, fonts, radius, spacing, type as typeScale } from "../theme";
 import type { RootStackParamList } from "../navigation/types";
 import { useAuth } from "../auth/AuthContext";
@@ -70,6 +77,22 @@ export function LogScreen() {
   const [celebration, setCelebration] = useState<Pr[]>([]);
   const lastSource = useRef<Source>("ai_chat");
 
+  // Undo toast, last-set placeholder, and post-save hand-off state.
+  const [undo, setUndo] = useState<{
+    label: string;
+    entryId: string | null;
+    messageId: string;
+  } | null>(null);
+  const [lastSet, setLastSet] = useState<string | null>(null);
+  const [focusSignal, setFocusSignal] = useState(0);
+  const [postSave, setPostSave] = useState<{
+    entry: ParsedEntry;
+    messageId: string;
+    entryId?: string;
+    prCount: number;
+  } | null>(null);
+  const greeting = currentGreeting();
+
   const onSummaryLoaded = useCallback((count: number) => setTodayEntryCount(count), []);
 
   // Recent workouts for one-tap repeat logging. Recomputed when the summary
@@ -78,33 +101,77 @@ export function LogScreen() {
   // but DailySummary doesn't expose entries, so fetch a slim window directly.
   const [repeats, setRepeats] = useState<RepeatSuggestion[]>([]);
   const [recap, setRecap] = useState<ReturnType<typeof buildWeeklyRecap> | null>(null);
+  const [streak, setStreak] = useState(0);
+
+  // Recent data for repeat chips, the weekly recap, and the streak badge.
+  // Fetches 90 days (the streak needs history; repeat chips filter to their
+  // own 14-day window internally) and re-runs after every save/undo.
+  const loadRecent = useCallback(async () => {
+    try {
+      const from = new Date(Date.now() - 90 * 86_400_000).toISOString().slice(0, 10);
+      const [res, prsRes] = await Promise.all([
+        api<{ entries: TimelineEntry[] }>(`/timeline?from=${from}&limit=200`),
+        api<{ prs: Pr[] }>("/prs").catch(() => ({ prs: [] as Pr[] })),
+      ]);
+      setRepeats(pickRepeatSuggestions(res.entries));
+      setRecap(buildWeeklyRecap(res.entries, prsRes.prs));
+      setStreak(
+        computeStreak(
+          res.entries.map((e) => e.entryDate.slice(0, 10)),
+          todayKey(),
+        ),
+      );
+    } catch {
+      // Suggestions are optional chrome — ignore failures.
+    }
+  }, []);
+
   useFocusEffect(
     useCallback(() => {
-      let alive = true;
-      (async () => {
-        try {
-          const from = new Date(Date.now() - 14 * 86_400_000).toISOString().slice(0, 10);
-          const [res, prsRes] = await Promise.all([
-            api<{ entries: TimelineEntry[] }>(`/timeline?from=${from}&limit=50`),
-            api<{ prs: Pr[] }>("/prs").catch(() => ({ prs: [] as Pr[] })),
-          ]);
-          if (alive) {
-            setRepeats(pickRepeatSuggestions(res.entries));
-            setRecap(buildWeeklyRecap(res.entries, prsRes.prs));
-          }
-        } catch {
-          // Suggestions are optional chrome — ignore failures.
-        }
-      })();
-      return () => {
-        alive = false;
-      };
-    }, []),
+      void loadRecent();
+    }, [loadRecent]),
   );
 
   const push = useCallback((role: "user" | "ai", text: string) => {
-    setMessages((m) => [...m, { id: nextId(), role, text }]);
+    const id = nextId();
+    setMessages((m) => [...m, { id, role, text }]);
+    return id;
   }, []);
+
+  // Post-save feedback: a PR gets its own haptic pattern, everything else a
+  // single set-logged tap; the pen scratch plays when sound is enabled; the
+  // undo toast appears; the input refocuses for the next set; the streak and
+  // placeholder refresh. Runs after `busy` clears so the input accepts focus.
+  useEffect(() => {
+    if (!postSave || busy) return;
+    const unit = user?.unitPreference ?? "metric";
+    if (postSave.prCount > 0) haptics.pr();
+    else haptics.setLogged();
+    void playPenScratch();
+    setLastSet(firstSetLine(postSave.entry, unit));
+    setUndo({
+      label: describeLoggedEntry(postSave.entry, unit),
+      entryId: postSave.entryId ?? null,
+      messageId: postSave.messageId,
+    });
+    setFocusSignal((n) => n + 1);
+    void loadRecent();
+    setPostSave(null);
+  }, [postSave, busy, loadRecent, user?.unitPreference]);
+
+  // Undo the just-saved entry: DELETE it, drop its chat line, refresh.
+  const undoLast = useCallback(async () => {
+    if (!undo?.entryId) return;
+    try {
+      await api(`/timeline/${undo.entryId}`, { method: "DELETE" });
+      setMessages((m) => m.filter((x) => x.id !== undo.messageId));
+      setUndo(null);
+      void loadRecent();
+      haptics.tap();
+    } catch (err) {
+      setError(errorMessage(err, "Could not undo that log"));
+    }
+  }, [undo, loadRecent]);
 
   // Save an already-parsed entry via /ai/confirm.
   const saveConfirmed = useCallback(
@@ -114,8 +181,9 @@ export function LogScreen() {
         prs: Pr[];
         progressions: Progression[];
         goalHits: Goal[];
+        saved?: { entry?: { id?: string } };
       }>("/ai/confirm", { method: "POST", body: { entry, source, confidence } });
-      push(
+      const messageId = push(
         "ai",
         describeSaved({
           status: "saved",
@@ -125,12 +193,11 @@ export function LogScreen() {
           goalHits: res.goalHits ?? [],
         }),
       );
-      // Haptic reward on PRs, progressions, or goal hits
-      if (res.prs.length > 0 || res.progressions.length > 0 || (res.goalHits ?? []).length > 0) {
-        haptics.success();
-      }
-      // Celebration banner on PRs (auto-dismisses)
+      // Celebration banner on PRs (auto-dismisses; confetti + checkmark).
       if (res.prs.length > 0) setCelebration(res.prs);
+      // Hand off to the post-save effect: haptics, sound, undo, autofocus.
+      setPostSave({ entry, messageId, entryId: res.saved?.entry?.id, prCount: res.prs.length });
+      return res;
     },
     [push],
   );
@@ -175,7 +242,14 @@ export function LogScreen() {
 
         const res = await api<LogResult>("/ai/log", { method: "POST", body: payload });
         if (res.status === "saved") {
-          push("ai", describeSaved(res));
+          const messageId = push("ai", describeSaved(res));
+          if (res.prs.length > 0) setCelebration(res.prs);
+          setPostSave({
+            entry: res.entry,
+            messageId,
+            entryId: res.saved?.entry?.id,
+            prCount: res.prs.length,
+          });
         } else {
           lastSource.current = source;
           setPending({
@@ -303,7 +377,15 @@ export function LogScreen() {
         onContentSizeChange={() => scrollRef.current?.scrollToEnd({ animated: true })}
         showsVerticalScrollIndicator={false}
       >
-        <DailySummary onLoaded={onSummaryLoaded} />
+        <View style={styles.greetRow}>
+          <View style={styles.greetText}>
+            <Text style={styles.greetTitle}>{greeting.title}</Text>
+            <Text style={styles.greetSub}>{greeting.sub}</Text>
+          </View>
+          <StreakBadge days={streak} />
+        </View>
+
+        <DailySummary onLoaded={onSummaryLoaded} refreshSignal={focusSignal} />
 
         {recap ? <WeeklyRecapCard recap={recap} /> : null}
 
@@ -333,6 +415,13 @@ export function LogScreen() {
         ) : null}
       </ScrollView>
 
+      {/* Quick undo for the last log — sits right above the input bar */}
+      <UndoToast
+        label={undo?.label ?? null}
+        onUndo={() => void undoLast()}
+        onDismissed={() => setUndo(null)}
+      />
+
       {/* Input bar always visible at the bottom */}
       <RepeatChips
         suggestions={repeats}
@@ -345,6 +434,8 @@ export function LogScreen() {
         recording={recording}
         disabled={busy}
         draft={repeatDraft}
+        placeholder={lastSet ? `${lastSet} — log another` : undefined}
+        autoFocusSignal={focusSignal}
       />
     </Screen>
   );
@@ -483,6 +574,21 @@ function describeSaved(res: LogResult & { status: "saved" }): string {
 /* ─── Styles ─── */
 
 const styles = StyleSheet.create({
+  greetRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: spacing.md,
+    marginBottom: spacing.md,
+  },
+  greetText: { flex: 1 },
+  greetTitle: {
+    color: colors.text,
+    fontSize: typeScale.heading,
+    fontWeight: "800",
+    letterSpacing: -0.3,
+  },
+  greetSub: { color: colors.muted, fontSize: typeScale.small, marginTop: 2 },
   content: { flex: 1 },
   scrollContent: { paddingBottom: spacing.sm },
   download: { marginBottom: spacing.sm },
