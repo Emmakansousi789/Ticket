@@ -82,6 +82,12 @@ python3 .freebuff/metro_server.py   # port 8081, idempotent, survives sessions
 xcrun simctl launch booted app.ticket.mobile
 ```
 
+The iOS simulator cannot type into the sign-in screen, so development builds
+auto-sign-in as the seeded `coach@ticket.app` account. That hook is gated on
+`__DEV__` (`mobile/src/auth/devBypass.ts`) and resolves to `null` in any release
+build, so it cannot reach the App Store — there is no manual "turn it off before
+shipping" step to forget.
+
 Xcode 26.4 note: the iOS Podfile pins the `fmt`/`glog`/`DoubleConversion` pods
 to C++17 (Apple clang 21 rejects `fmt`'s consteval under C++20). Remove that
 block once React Native vendors a newer `fmt`.
@@ -271,6 +277,8 @@ Both packages use the same enforced Prettier policy (`.prettierrc.json`); `npm r
 ## Docs
 
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — full architecture, tradeoffs, and assumptions
+- [docs/PRODUCTION_READINESS.md](docs/PRODUCTION_READINESS.md) — code-level audit of CORS, rate limiting, error reporting, and secret management, with the open risks
+- [docs/RELEASE_SIGNING.md](docs/RELEASE_SIGNING.md) — building and signing iOS/Android artifacts without an Expo account (the EAS alternative)
 - [docs/DATA_INVENTORY.md](docs/DATA_INVENTORY.md) — complete data-collection inventory (source of truth for legal docs and store privacy forms)
 - [docs/PRIVACY_POLICY.md](docs/PRIVACY_POLICY.md) — adopted Privacy Policy text (Texas jurisdiction, TDPSA rights), awaiting hosting + support email
 - [docs/TERMS_OF_SERVICE.md](docs/TERMS_OF_SERVICE.md) — adopted Terms of Service text (Texas jurisdiction), awaiting hosting + support email
