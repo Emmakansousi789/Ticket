@@ -41,6 +41,7 @@ import {
 import { StatsSkeleton } from "../components/Skeleton";
 import { KettlebellIndicator } from "../components/KettlebellRefresh";
 import { NotebookEmpty } from "../components/NotebookEmpty";
+import { shortDate } from "../lib/dates";
 import { GoalCard } from "../components/goals";
 import { BenchmarkCard } from "../components/benchmarks";
 import { ManageNavigation } from "../components/ManageNavigation";
@@ -813,11 +814,6 @@ function formatValue(p: Pr): string {
     return `${Math.floor(p.value / 60)}:${String(Math.round(p.value % 60)).padStart(2, "0")}`;
   return `${p.value} ${p.metric}`;
 }
-
-function shortDate(iso: string): string {
-  return iso.slice(0, 10);
-}
-
 const styles = StyleSheet.create({
   /* Filter pills */
   filterRow: {

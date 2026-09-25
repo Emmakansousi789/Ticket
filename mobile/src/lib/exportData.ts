@@ -1,6 +1,7 @@
 import { Share } from "react-native";
 import * as FileSystem from "expo-file-system";
 import { api } from "../api/client";
+import { isoDayKey } from "./dates";
 
 /**
  * Download a complete JSON copy of the signed-in user's data (logs, PRs,
@@ -9,7 +10,7 @@ import { api } from "../api/client";
  */
 export async function exportAndShareData(): Promise<string> {
   const data = await api<unknown>("/account/export");
-  const date = new Date().toISOString().slice(0, 10);
+  const date = isoDayKey(new Date());
   const filename = `ticket-export-${date}.json`;
   const uri = `${FileSystem.documentDirectory}${filename}`;
   await FileSystem.writeAsStringAsync(uri, JSON.stringify(data, null, 2));

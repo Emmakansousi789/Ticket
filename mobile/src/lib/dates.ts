@@ -26,6 +26,12 @@ export function todayKey(): string {
   return dayKeyInTz(new Date(), DEVICE_TIME_ZONE);
 }
 
+/** UTC calendar day key for a date/timestamp, with an explicit invalid fallback. */
+export function isoDayKey(value: Date | string | number, fallback = ""): string {
+  const date = value instanceof Date ? value : new Date(value);
+  return Number.isNaN(date.getTime()) ? fallback : date.toISOString().slice(0, 10);
+}
+
 export function shortDate(iso: string): string {
   return iso.slice(0, 10);
 }

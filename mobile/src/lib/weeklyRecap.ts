@@ -1,4 +1,5 @@
 import type { Pr, TimelineEntry } from "../api/types";
+import { isoDayKey, shortDate } from "./dates";
 
 /**
  * Pure weekly-recap derivation for the Log screen's recap card.
@@ -22,7 +23,7 @@ export function weekStartOf(now: Date): string {
   const day = d.getUTCDay(); // 0 = Sunday
   const back = day === 0 ? 6 : day - 1;
   d.setUTCDate(d.getUTCDate() - back);
-  return d.toISOString().slice(0, 10);
+  return isoDayKey(d);
 }
 
 function prList(v: unknown): Pr[] {
@@ -48,7 +49,7 @@ export function buildWeeklyRecap(
   for (const e of entries) {
     const t = new Date(e.entryDate).getTime();
     if (Number.isNaN(t) || t < startMs || t >= endMs) continue;
-    days.add(e.entryDate.slice(0, 10));
+    days.add(shortDate(e.entryDate));
     if (e.entryType === "workout") workouts += 1;
   }
 
