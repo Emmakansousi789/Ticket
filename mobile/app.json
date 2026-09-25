@@ -13,7 +13,8 @@
       "infoPlist": {
         "NSMicrophoneUsageDescription": "Ticket records your voice to log workouts and meals.",
         "NSPhotoLibraryUsageDescription": "Ticket reads photos of whiteboard workouts and MyFitnessPal screenshots to log them.",
-        "NSHealthShareUsageDescription": "Ticket reads your health data (sleep, heart rate, activity) to show it alongside your training."
+        "NSHealthShareUsageDescription": "Ticket reads your health data (sleep, heart rate, activity) to show it alongside your training.",
+        "UIBackgroundModes": ["fetch", "remote-notification"]
       }
     },
     "android": {
