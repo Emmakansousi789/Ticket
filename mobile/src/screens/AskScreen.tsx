@@ -6,8 +6,8 @@ import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { api, ApiError } from "../api/client";
 import type { QueryResult, TimelineEntry } from "../api/types";
 import { AppHeader } from "../components/AppHeader";
-import { QueryBar } from "../components/chat";
-import { Button, Card, EmptyState, ErrorBanner, Muted, Screen } from "../components/ui";
+import { QueryBar } from "../components/Chat";
+import { Button, Card, EmptyState, ErrorBanner, Muted, Screen } from "../components/UI";
 import { colors, fonts, radius, spacing, type as typeScale } from "../theme";
 import type { RootStackParamList } from "../navigation/types";
 

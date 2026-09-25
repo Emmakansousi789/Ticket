@@ -2,7 +2,7 @@ import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import type { Goal } from "../api/types";
-import { Card, Muted, Pill } from "./ui";
+import { Card, Muted, Pill } from "./UI";
 import { colors, radius, spacing, type as typeScale } from "../theme";
 
 export function isTimeUnit(unit: string): boolean {

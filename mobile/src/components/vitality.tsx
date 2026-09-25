@@ -9,7 +9,7 @@ import {
   View,
 } from "react-native";
 import { Feather } from "@expo/vector-icons";
-import { Card, Muted } from "./ui";
+import { Card, Muted } from "./UI";
 import type { MacroGoals } from "../api/types";
 import type { VitalityCategory, VitalitySummary } from "../vitality/types";
 import { colors, fonts, radius, spacing, type as typeScale } from "../theme";

@@ -10,8 +10,8 @@ import {
   fmtClock,
   formatBenchmarkValue,
   scoringIsLowerBetter,
-} from "../components/benchmarks";
-import { Card, EmptyState, ErrorBanner, Muted, Pill, Screen } from "../components/ui";
+} from "../components/Benchmarks";
+import { Card, EmptyState, ErrorBanner, Muted, Pill, Screen } from "../components/UI";
 import { colors, radius, spacing, type as typeScale } from "../theme";
 import type { RootStackParamList } from "../navigation/types";
 import { errorMessage } from "../lib/errors";

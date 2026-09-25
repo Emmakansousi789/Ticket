@@ -28,7 +28,7 @@ import type {
   UnitPreference,
   User,
 } from "../api/types";
-import { Button, Card, Muted, Pill, Screen, TextField } from "../components/ui";
+import { Button, Card, Muted, Pill, Screen, TextField } from "../components/UI";
 import { HealthConsentModal } from "../components/HealthConsentModal";
 import { exportAndShareData } from "../lib/exportData";
 import { isSoundEnabled, setSoundEnabled } from "../lib/soundPreference";
