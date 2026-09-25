@@ -20,18 +20,16 @@ android/app/build/
 # Simulators / OS
 .DS_Store
 
-# Freebuff session artifacts (previews, logs) — not project source
-.freebuff/*.log
+# Freebuff session artifacts (previews, logs) — not project source.
+# The whole .freebuff/ directory is local tooling: it hardcodes this machine's
+# home directory, launchd labels and preview ports, so none of it belongs in a
+# shared repo. The artifact it serves (preview/index.html) IS tracked.
+.freebuff/
 
 # Freebuff session databases
 .freebuff/*.db
 .freebuff/*.db-shm
 .freebuff/*.db-wal
 
-# Dev tooling: live simulator mirror (screenshots regenerated every second).
-# The .tmp.* variants are the partial files written mid-capture, so they churn
-# on every run and must be ignored too.
+# Dev tooling: live simulator mirror (screenshots regenerated every second)
 preview/_sim.png
-# Freebuff writes both "_sim.png.tmp.<rand>" and a bare "_sim.png.tmp" while a
-# preview is being captured, so the glob must not require the suffix.
-preview/_sim.png.tmp*
