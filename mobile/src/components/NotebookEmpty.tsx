@@ -2,7 +2,8 @@ import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import type { FeatherName } from "./ui";
-import { colors, fonts, radius, shadows, spacing, type as typeScale } from "../theme";
+import { colors, radius, shadows, spacing, type as typeScale } from "../theme";
+import { caveatFontFamily } from "../lib/fontGate";
 
 /**
  * Illustrated empty state in the notebook/paper language: a slightly tilted
@@ -35,7 +36,11 @@ export function NotebookEmpty({
         </View>
       </View>
       <Text style={styles.title}>{title}</Text>
-      {hint ? <Text style={styles.hint}>{hint}</Text> : null}
+      {hint ? (
+        // Family is resolved at render time, not at StyleSheet creation, so a
+        // late font failure can still swap in the system face.
+        <Text style={[styles.hint, { fontFamily: caveatFontFamily() }]}>{hint}</Text>
+      ) : null}
       {actionLabel && onAction ? (
         <Pressable
           onPress={onAction}
@@ -91,7 +96,6 @@ const styles = StyleSheet.create({
     color: colors.textSoft,
     fontSize: 20,
     lineHeight: 30,
-    fontFamily: fonts.caveat,
     marginTop: spacing.xs,
     textAlign: "center",
   },

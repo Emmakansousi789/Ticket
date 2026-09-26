@@ -145,7 +145,8 @@ export const fonts = {
   // Legacy aliases — now identical to sans (kept so existing references don't break)
   typewriter: Platform.select({ ios: "System", android: "sans-serif", default: "sans-serif" }),
   mono: Platform.select({ ios: "Courier New", android: "monospace", default: "monospace" }),
-  // Handwriting face for the illustrated empty states. Loaded once at app
-  // start from @expo-google-fonts/caveat (see App.tsx).
-  caveat: "Caveat_400Regular",
 } as const;
+
+// The handwriting face for illustrated empty states is deliberately not a token
+// here: it may fail to load, so callers resolve it at render time through
+// `caveatFontFamily()` in src/lib/fontGate.ts (which falls back to `sans`).

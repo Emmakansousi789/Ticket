@@ -1,14 +1,25 @@
 import { Platform } from "react-native";
+import { missingApiUrlWarning, resolveApiUrl } from "../lib/apiUrl";
 
 /**
  * Base URL. iOS simulator and macOS reach the host via localhost; the Android
- * emulator reaches it via 10.0.2.2. Point this at your deployed API in
- * production (e.g. https://api.ticket.app).
+ * emulator reaches it via 10.0.2.2. That fallback is for local development
+ * only — every EAS build profile sets EXPO_PUBLIC_API_URL explicitly, so a
+ * shipped build talks to the deployed API (see eas.json).
  */
-export const API_URL = Platform.select({
+const LOCAL_API_URL = Platform.select({
   android: "http://10.0.2.2:4000",
   default: "http://localhost:4000",
 });
+
+const configuredApiUrl = process.env.EXPO_PUBLIC_API_URL;
+
+export const API_URL = resolveApiUrl(configuredApiUrl, LOCAL_API_URL);
+
+if (__DEV__) {
+  const warning = missingApiUrlWarning(configuredApiUrl);
+  if (warning) console.warn(`[api] ${warning}`);
+}
 
 export class ApiError extends Error {
   readonly code: string;

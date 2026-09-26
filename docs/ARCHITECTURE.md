@@ -78,6 +78,32 @@ Native modules used (all require a development build, not Expo Go):
 | Apple Health read      | `react-native-health` (config plugin)               |
 | Notifications (future) | `expo-notifications` (out of scope for v1)          |
 
+### API base URL
+
+`API_URL` (`mobile/src/api/client.ts`) comes from `EXPO_PUBLIC_API_URL`, which
+each build profile sets in `mobile/eas.json`:
+
+| Profile | `EXPO_PUBLIC_API_URL` |
+| --- | --- |
+| `development` | `local` |
+| `preview` | `local` |
+| `production` | `https://ticket-kiff.onrender.com` |
+
+`local` (and an unset or blank value) resolves to the per-platform loopback used
+for development only — `http://localhost:4000` on iOS/macOS,
+`http://10.0.2.2:4000` on the Android emulator. A dev build that boots with the
+variable unset says so in the Metro console. The value is inlined at bundle
+time, so a Release build always talks to the deployed API.
+
+### Splash font gate
+
+The Caveat handwriting face is decoration, never a gate. It is not registered
+with the OS in a Release build (no `UIAppFonts` entry), so `useFonts` can stay
+pending forever — and the splash renders above every provider, so a stuck load
+used to strand the app on startup. `mobile/src/lib/fontGate.ts` caps the wait at
+`FONT_LOAD_TIMEOUT_MS`; on error *or* timeout the face is swapped for the system
+font and the app starts anyway.
+
 ---
 
 ## 3. Backend: Node + TypeScript + Fastify + PostgreSQL
