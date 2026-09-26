@@ -5,3 +5,6 @@ dist
 .bundle-validation
 ios/Pods
 ios/Ticket/Images.xcassets
+
+# Local simulator release-build output (Release builds land here)
+.relbuild/

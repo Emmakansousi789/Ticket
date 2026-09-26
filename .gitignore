@@ -40,3 +40,6 @@ mobile/src/auth/devAutoLogin.local.ts
 
 # Simulator screenshot temp files written by the preview mirror
 preview/_sim.png.tmp.*
+
+# Local simulator release-build output (Release builds land here)
+mobile/.relbuild/

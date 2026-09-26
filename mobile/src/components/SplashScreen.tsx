@@ -1,7 +1,8 @@
 import React, { useEffect, useRef } from "react";
 import { Animated, Easing, StyleSheet, Text, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
-import { colors, gradients, radius, shadows, spacing, type as typeScale } from "../theme";
+import { BrandMark } from "./BrandMark";
+import { colors, gradients, spacing, type as typeScale } from "../theme";
 
 /**
  * Cold-start splash: the logo bounces/scales in (240ms, ease-out) with a
@@ -45,8 +46,6 @@ export function SplashScreen() {
     <LinearGradient colors={gradients.screen} style={styles.splash}>
       <Animated.View
         style={[
-          styles.splashLogo,
-          shadows.button,
           {
             transform: [
               {
@@ -60,8 +59,7 @@ export function SplashScreen() {
           },
         ]}
       >
-        <LinearGradient colors={gradients.avatar} style={StyleSheet.absoluteFill} />
-        <Text style={styles.splashMark}>F</Text>
+        <BrandMark size={84} />
       </Animated.View>
       <Animated.Text
         style={[
@@ -87,15 +85,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: spacing.md,
   },
-  splashLogo: {
-    width: 72,
-    height: 72,
-    borderRadius: radius.xl,
-    alignItems: "center",
-    justifyContent: "center",
-    overflow: "hidden",
-  },
-  splashMark: { color: colors.onAccent, fontSize: 34, fontWeight: "800" },
   splashText: {
     color: colors.accent,
     fontSize: typeScale.title,
