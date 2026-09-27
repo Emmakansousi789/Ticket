@@ -14,7 +14,9 @@
         "NSMicrophoneUsageDescription": "Ticket records your voice to log workouts and meals.",
         "NSPhotoLibraryUsageDescription": "Ticket reads photos of whiteboard workouts and MyFitnessPal screenshots to log them.",
         "NSHealthShareUsageDescription": "Ticket reads your health data (sleep, heart rate, activity) to show it alongside your training.",
-        "UIBackgroundModes": ["fetch", "remote-notification"]
+        "UIBackgroundModes": ["remote-notification"],
+        "NSHealthUpdateUsageDescription": "Ticket does not write to your health data. It only reads your activity and sleep so they appear next to your training.",
+        "NSFaceIDUsageDescription": "Ticket uses Face ID to protect your coaching data and client profiles."
       }
     },
     "android": {

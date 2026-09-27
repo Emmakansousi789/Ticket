@@ -51,6 +51,8 @@
 	<string>Ticket uses Face ID to protect your coaching data and client profiles.</string>
 	<key>NSHealthShareUsageDescription</key>
 	<string>Ticket reads your health data (sleep, heart rate, activity) to show it alongside your training.</string>
+	<key>NSHealthUpdateUsageDescription</key>
+	<string>Ticket does not write to your health data. It only reads your activity and sleep so they appear next to your training.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Ticket records your voice to log workouts and meals.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
