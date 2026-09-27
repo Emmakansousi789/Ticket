@@ -58,33 +58,26 @@ connection.
 ## 2. Check which migrations actually applied
 
 ```bash
-cd ~/Documents/Ticket/api
-env -u PORT node --env-file=$HOME/.ticket-prod.env --import tsx -e "
-import('./src/db/client.ts').then(async (m) => {
-  const t = await m.pool.query(\"select to_regclass('public.schema_migrations') as t\");
-  if (!t.rows[0].t) { console.log('schema_migrations table: MISSING (schema was never tracked)'); }
-  else {
-    const r = await m.pool.query('select name from schema_migrations order by name');
-    console.log('recorded migrations (' + r.rowCount + '):');
-    console.log(r.rows.map((x) => '  ' + x.name).join('\n'));
-  }
-  const c = await m.pool.query(\"select count(*)::int as n from information_schema.columns where table_name = 'users'\");
-  console.log('users columns:', c.rows[0].n, '(code expects 23)');
-  const u = await m.pool.query('select email from users order by email');
-  console.log('demo accounts present:', u.rows.length ? u.rows.map((x) => x.email).join(', ') : 'NONE');
-  await m.pool.end();
-}).catch((e) => { console.error('ERROR:', e.message); process.exit(1); });
-"
+cd ~/Documents/Ticket/api && env -u PORT node --env-file=$HOME/.ticket-prod.env --import tsx scripts/dbCheck.ts
 ```
 
-The failure that started all this is `users columns: 9 (code expects 23)` — the
+One line, no quoting or `!` for the shell to mangle. It runs SELECTs only, via
+`pg` directly, so no config validation or dotenv override can get in the way.
+It prints the database it reached, whether `schema_migrations` exists, every
+recorded migration with its date, the `users` column count against the 23 the
+code expects, and every account with its role and verified state.
+
+The failure that started all this is `users columns 9 (code expects 23)` — the
 database stopped at migration 0004 while the code moved on. `/auth/login`
 selects every user column, so it returned 500 for every account, verified or not.
+
+If it prints `migrations recorded NONE`, skip to the `--baseline` note in step 3
+before running anything else.
 
 ## 3. Apply the missing migrations
 
 ```bash
-env -u PORT node --env-file=$HOME/.ticket-prod.env --import tsx src/db/migrate.ts
+cd ~/Documents/Ticket/api && env -u PORT node --env-file=$HOME/.ticket-prod.env --import tsx src/db/migrate.ts
 ```
 
 Expect ~18 `[migrate] applied …` lines ending at `0022_unit_default_imperial.sql`.
@@ -94,7 +87,7 @@ outside this runner and `schema_migrations` has no rows for the early files. Run
 this instead, then repeat the command above:
 
 ```bash
-env -u PORT node --env-file=$HOME/.ticket-prod.env --import tsx src/db/migrate.ts --baseline 0004_email_verification.sql
+cd ~/Documents/Ticket/api && env -u PORT node --env-file=$HOME/.ticket-prod.env --import tsx src/db/migrate.ts --baseline 0004_email_verification.sql
 ```
 
 Set the file to the last migration step 2 showed as applied. Baselining *past*
@@ -104,7 +97,7 @@ to make this worse.
 ## 4. Seed the demo accounts
 
 ```bash
-env -u PORT node --env-file=$HOME/.ticket-prod.env --import tsx src/db/seed.ts
+cd ~/Documents/Ticket/api && env -u PORT node --env-file=$HOME/.ticket-prod.env --import tsx src/db/seed.ts
 ```
 
 Look for `demo coach created` / `demo athlete created` (or `marked verified` if
@@ -162,7 +155,8 @@ Three ways to stop the drift, cheapest first:
    depends on you remembering.
 2. **GitHub Actions (free).** A workflow that runs `npm run migrate` against a
    `DATABASE_URL` stored as a repository secret whenever `api/migrations/**`
-   changes. This is the real fix if the service stays on the free plan.
+   changes. This is the real fix if the service stays on the free plan. `npm run
+   db:check` in the same workflow verifies the schema afterward.
 3. **Upgrade to Starter ($7/month).** Unlocks both the pre-deploy command and
    the Shell tab, and removes the 15-minute cold start.
 
