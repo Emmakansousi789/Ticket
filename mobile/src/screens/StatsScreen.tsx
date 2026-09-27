@@ -61,9 +61,9 @@ import { buildVitalitySummaries } from "../vitality/fromTimeline";
 import { haptics } from "../lib/haptics";
 import { errorMessage } from "../lib/errors";
 import { weightUnit, type UnitPreference } from "../lib/units";
+import { shortDate } from "../lib/dates";
+import { selectStatsView, type FilterTab, type WorkoutSummary } from "../lib/statsFilter";
 import { useUnitPreference } from "../lib/useUnitPreference";
-
-type WorkoutSummary = { id: string; title: string | null; completedAt: string | null };
 
 type StatsData = {
   prs: Pr[];
@@ -81,8 +81,6 @@ const GOAL_TYPES: Array<{ value: GoalType; label: string }> = [
   { value: "body_comp", label: "Body comp" },
   { value: "custom", label: "Custom" },
 ];
-
-type FilterTab = "all" | "lifts" | "wods" | "vitality";
 
 const FILTER_TABS: Array<{ key: FilterTab; label: string }> = [
   { key: "all", label: "All" },
@@ -106,6 +104,53 @@ function normalize(s: string): string {
 function benchmarkForPr(pr: Pr, benchmarks: BenchmarkSummary[]): BenchmarkSummary | undefined {
   const nm = normalize(pr.movement);
   return benchmarks.find((b) => normalize(b.name) === nm);
+}
+
+/**
+ * Progression upgrades. Split out because the equipment-change variant and the
+ * movement-change variant read differently enough that inlining them turned
+ * this into the most deeply nested block on the screen.
+ */
+function ProgressionSection({ progressions }: { progressions: Progression[] }) {
+  if (progressions.length === 0) {
+    return (
+      <>
+        <SectionTitle>Progression upgrades</SectionTitle>
+        <EmptyState
+          title="None yet"
+          hint="Moving to a harder variation (e.g. step-ups → box jumps) shows up here."
+        />
+      </>
+    );
+  }
+
+  return (
+    <>
+      <SectionTitle>Progression upgrades</SectionTitle>
+      {progressions.map((p) => (
+        <Card key={p.id}>
+          <ProgressionDetail progression={p} />
+          <Muted>{shortDate(p.achievedAt)}</Muted>
+        </Card>
+      ))}
+    </>
+  );
+}
+
+function ProgressionDetail({ progression: p }: { progression: Progression }) {
+  if (p.kind === "equipment_change") {
+    return (
+      <>
+        <Text style={styles.progText}>{p.toMovement ?? p.family}</Text>
+        <Text style={styles.progText}>{p.detail ?? "heavier equipment"}</Text>
+      </>
+    );
+  }
+  return (
+    <Text style={styles.progText}>
+      {p.fromMovement ?? "Baseline"} → {p.toMovement ?? "harder variation"}
+    </Text>
+  );
 }
 
 export function StatsScreen() {
@@ -316,48 +361,29 @@ export function StatsScreen() {
     }
   };
 
-  // Filter logic — strength lifts and conditioning WODs stay strictly separate.
-  const isLift = activeFilter === "lifts";
-  const isWod = activeFilter === "wods";
-  const isVitality = activeFilter === "vitality";
-  const WOD_CATEGORIES: BenchmarkCategory[] = ["girl_wod", "hero_wod", "hyrox", "race"];
-
-  const visibleBenchmarks = isVitality
-    ? []
-    : isLift
-      ? benchmarks.filter((b) => b.category === "lift")
-      : isWod
-        ? benchmarks.filter((b) => WOD_CATEGORIES.includes(b.category))
-        : benchmarks;
-
-  const visiblePrs = isVitality
-    ? []
-    : isLift
-      ? data.prs.filter((p) => p.metric === "weight")
-      : isWod
-        ? data.prs.filter((p) => p.metric !== "weight")
-        : data.prs;
-
-  const visibleGoals = isVitality
-    ? []
-    : isLift
-      ? goals.filter((g) => g.type === "lift")
-      : isWod
-        ? goals.filter((g) => g.type === "benchmark_wod" || g.type === "race_time")
-        : goals;
-
-  const showProgressions = activeFilter === "all" || isLift;
-  const visibleProgressions = showProgressions ? data.progressions : [];
-  const showWorkouts = activeFilter === "all" || isWod;
-  const visibleWorkouts = showWorkouts ? data.workouts : [];
-  const showTimeline = activeFilter === "all";
-  const showVitality = activeFilter === "all" || isVitality;
-
-  // Progressive visibility: only show categories that have data
-  const visibleVitality = vitalityData.filter((v) => {
-    if (vitalityHidden.includes(v.category as VitalityCategory)) return false;
-    if (!vitalityPinned.includes(v.category as VitalityCategory)) return false;
-    return true;
+  // Filter logic lives in lib/statsFilter.ts — strength lifts and conditioning
+  // WODs stay strictly separate, and the rules are covered by tests.
+  const {
+    benchmarks: visibleBenchmarks,
+    prs: visiblePrs,
+    goals: visibleGoals,
+    progressions: visibleProgressions,
+    workouts: visibleWorkouts,
+    vitality: visibleVitality,
+    showProgressions,
+    showWorkouts,
+    showTimeline,
+    showVitality,
+  } = selectStatsView({
+    tab: activeFilter,
+    benchmarks,
+    prs: data.prs,
+    goals,
+    progressions: data.progressions,
+    workouts: data.workouts,
+    vitality: vitalityData,
+    pinnedVitality: vitalityPinned,
+    hiddenVitality: vitalityHidden,
   });
 
   return (
@@ -659,34 +685,7 @@ export function StatsScreen() {
 
                   {/* Progression upgrades (strength variation upgrades) */}
                   {showProgressions ? (
-                    <>
-                      <SectionTitle>Progression upgrades</SectionTitle>
-                      {visibleProgressions.length === 0 ? (
-                        <EmptyState
-                          title="None yet"
-                          hint="Moving to a harder variation (e.g. step-ups → box jumps) shows up here."
-                        />
-                      ) : (
-                        visibleProgressions.map((p) => (
-                          <Card key={p.id}>
-                            {p.kind === "equipment_change" ? (
-                              <>
-                                <Text style={styles.progText}>{p.toMovement ?? p.family}</Text>
-                                <Text style={styles.progText}>
-                                  {p.detail ?? "heavier equipment"}
-                                </Text>
-                              </>
-                            ) : (
-                              <Text style={styles.progText}>
-                                {p.fromMovement ?? "Baseline"} →{" "}
-                                {p.toMovement ?? "harder variation"}
-                              </Text>
-                            )}
-                            <Muted>{shortDate(p.achievedAt)}</Muted>
-                          </Card>
-                        ))
-                      )}
-                    </>
+                    <ProgressionSection progressions={visibleProgressions} />
                   ) : null}
 
                   {/* Recent workouts (conditioning WODs) */}
@@ -812,10 +811,6 @@ function formatValue(p: Pr): string {
   if (p.metric === "time")
     return `${Math.floor(p.value / 60)}:${String(Math.round(p.value % 60)).padStart(2, "0")}`;
   return `${p.value} ${p.metric}`;
-}
-
-function shortDate(iso: string): string {
-  return iso.slice(0, 10);
 }
 
 const styles = StyleSheet.create({

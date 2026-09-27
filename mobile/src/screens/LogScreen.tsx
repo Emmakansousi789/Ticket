@@ -50,6 +50,33 @@ type PendingConfirm = {
 const TICKET_REFUSAL =
   "I am Ticket's training intelligence engine. I can only assist with your workouts, macros, wearable metrics, and athletic progression.";
 
+/** The on-device parser gave up. Two wordings, because the user can act on one. */
+const REPARSE_HINT = "I couldn't quite parse that. Try rephrasing with more detail.";
+const RETRY_HINT = "I couldn't quite parse that. Try rephrasing.";
+
+/**
+ * Why a local parse produced no usable entry: an out-of-domain refusal is a
+ * deliberate boundary, anything else is the model giving up, and the two read
+ * very differently to someone whose workout was just ignored.
+ */
+function localFailureMessage(local: { status: string; code?: string; reason?: string }): string {
+  if (local.status === "rejected" && local.code === "OUT_OF_DOMAIN") return TICKET_REFUSAL;
+  if (local.status === "rejected") return local.reason || RETRY_HINT;
+  return REPARSE_HINT;
+}
+
+/** A network failure or a 5xx is worth queueing; a 4xx will never succeed. */
+function isWorthQueueing(err: unknown): boolean {
+  return err instanceof TypeError || (err instanceof ApiError && err.status >= 500);
+}
+
+/** What to tell the user when the request failed. */
+function failureMessage(err: unknown): string {
+  if (err instanceof ApiError && err.code === "AMBIGUOUS_INPUT") return REPARSE_HINT;
+  if (err instanceof ApiError) return err.message;
+  return "Something went wrong. Try again.";
+}
+
 const GREETING: ChatMessage = {
   id: nextId(),
   role: "ai",
@@ -228,16 +255,7 @@ export function LogScreen() {
               push("ai", "Got it — just confirm a couple details below.");
               return;
             }
-            if (local.status === "rejected") {
-              push(
-                "ai",
-                local.code === "OUT_OF_DOMAIN"
-                  ? TICKET_REFUSAL
-                  : local.reason || "I couldn't quite parse that. Try rephrasing.",
-              );
-              return;
-            }
-            push("ai", "I couldn't quite parse that. Try rephrasing with more detail.");
+            push("ai", localFailureMessage(local));
             return;
           }
         }
@@ -263,7 +281,7 @@ export function LogScreen() {
           push("ai", "Got it — just confirm a couple details below.");
         }
       } catch (err) {
-        if (err instanceof TypeError || (err instanceof ApiError && err.status >= 500)) {
+        if (isWorthQueueing(err)) {
           const rawText = typeof payload.text === "string" ? payload.text : null;
           await enqueueItem(offlineStore, {
             id: newItemId(),
@@ -276,13 +294,7 @@ export function LogScreen() {
           });
           push("ai", "Saved offline — I'll file this once you're back online.");
         } else {
-          const msg =
-            err instanceof ApiError && err.code === "AMBIGUOUS_INPUT"
-              ? "I couldn't quite parse that. Try rephrasing with more detail."
-              : err instanceof ApiError
-                ? err.message
-                : "Something went wrong. Try again.";
-          push("ai", msg);
+          push("ai", failureMessage(err));
         }
       } finally {
         setBusy(false);

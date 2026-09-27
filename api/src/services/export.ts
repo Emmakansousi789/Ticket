@@ -37,16 +37,47 @@ export type UserExport = {
   coachNotes: Array<Record<string, unknown>>;
 };
 
-export async function gatherUserExport(userId: string): Promise<UserExport> {
+/** Profile fields the export carries — never the password hash or the email-verification state. */
+async function fetchProfile(userId: string) {
   const [user] = await db.select().from(users).where(eq(users.id, userId)).limit(1);
   if (!user) throw new Error("User not found");
+  return {
+    id: user.id,
+    email: user.email,
+    displayName: user.displayName,
+    firstName: user.firstName,
+    lastName: user.lastName,
+    role: user.role,
+    timezone: user.timezone,
+    unitPreference: user.unitPreference,
+    heightCm: user.heightCm,
+    weightKg: user.weightKg,
+    coachingDetails: user.coachingDetails,
+    healthConsentAgreedAt: user.healthConsentAgreedAt,
+    createdAt: user.createdAt,
+  };
+}
 
+async function fetchTimeline(userId: string) {
   const entries = await db
     .select()
     .from(timelineEntries)
     .where(eq(timelineEntries.userId, userId))
     .orderBy(asc(timelineEntries.entryDate));
+  return entries.map((e) => ({
+    id: e.id,
+    entryDate: e.entryDate,
+    entryType: e.entryType,
+    source: e.source,
+    confidence: e.confidence,
+    payload: e.payload,
+    createdAt: e.createdAt,
+  }));
+}
 
+/** Workouts with their parts and sets, fetched level by level — the ids of one
+ *  level are the lookup key for the next, so this cannot be three queries. */
+async function fetchWorkoutTree(userId: string) {
   const wods = await db
     .select()
     .from(workouts)
@@ -62,12 +93,60 @@ export async function gatherUserExport(userId: string): Promise<UserExport> {
     ? await db.select().from(workoutSets).where(inArray(workoutSets.workoutPartId, partIds))
     : [];
 
+  return wods.map((w) => ({
+    id: w.id,
+    title: w.title,
+    startedAt: w.startedAt,
+    completedAt: w.completedAt,
+    notes: w.notes,
+    benchmarkId: w.benchmarkId,
+    benchmarkValue: w.benchmarkValue,
+    parts: parts
+      .filter((p) => p.workoutId === w.id)
+      .map((p) => ({
+        name: p.name,
+        type: p.type,
+        rounds: p.rounds,
+        timeCapSeconds: p.timeCapSeconds,
+        durationSeconds: p.durationSeconds,
+        result: p.result,
+        notes: p.notes,
+        sets: sets
+          .filter((s) => s.workoutPartId === p.id)
+          .map((s) => ({
+            movementId: s.movementId,
+            movementRaw: s.movementRaw,
+            reps: s.reps,
+            weightKg: s.weightKg,
+            e1rmKg: s.e1rmKg,
+            distanceM: s.distanceM,
+            durationSeconds: s.durationSeconds,
+            rounds: s.rounds,
+            notes: s.notes,
+          })),
+      })),
+  }));
+}
+
+async function fetchMacros(userId: string) {
   const macroRows = await db
     .select()
     .from(macros)
     .where(eq(macros.userId, userId))
     .orderBy(asc(macros.entryDate));
+  return macroRows.map((m) => ({
+    id: m.id,
+    entryDate: m.entryDate,
+    mealName: m.mealName,
+    calories: m.calories,
+    proteinG: m.proteinG,
+    carbsG: m.carbsG,
+    fatG: m.fatG,
+    createdAt: m.createdAt,
+  }));
+}
 
+async function fetchPrs(userId: string) {
   const prs = await db
     .select({
       id: prRecords.id,
@@ -81,8 +160,11 @@ export async function gatherUserExport(userId: string): Promise<UserExport> {
     .innerJoin(movements, eq(prRecords.movementId, movements.id))
     .where(eq(prRecords.userId, userId))
     .orderBy(asc(prRecords.achievedAt));
+  return prs;
+}
 
-  const progressions = await db
+async function fetchProgressions(userId: string) {
+  return db
     .select({
       id: progressionEvents.id,
       family: progressionEvents.family,
@@ -93,14 +175,14 @@ export async function gatherUserExport(userId: string): Promise<UserExport> {
     .leftJoin(movements, eq(progressionEvents.fromMovementId, movements.id))
     .where(eq(progressionEvents.userId, userId))
     .orderBy(asc(progressionEvents.achievedAt));
+}
 
-  const goalRows = await db
-    .select()
-    .from(goals)
-    .where(eq(goals.userId, userId))
-    .orderBy(asc(goals.createdAt));
+async function fetchGoals(userId: string) {
+  return db.select().from(goals).where(eq(goals.userId, userId)).orderBy(asc(goals.createdAt));
+}
 
-  const wearables = await db
+async function fetchWearables(userId: string) {
+  return db
     .select({
       provider: wearableConnections.provider,
       status: wearableConnections.status,
@@ -110,113 +192,49 @@ export async function gatherUserExport(userId: string): Promise<UserExport> {
     })
     .from(wearableConnections)
     .where(eq(wearableConnections.userId, userId));
+}
 
-  // Links where the user is the coach or the client (roles resolved client-side).
-  const linkRows = await db
+/** Links where the user is the coach or the client (roles resolved client-side). */
+async function fetchCoachLinks(userId: string) {
+  return db
     .select()
     .from(coachClientLinks)
     .where(or(eq(coachClientLinks.coachId, userId), eq(coachClientLinks.clientId, userId)));
+}
 
-  const notes = await db
+async function fetchCoachNotes(userId: string) {
+  return db
     .select()
     .from(coachNoteEntries)
     .where(or(eq(coachNoteEntries.coachId, userId), eq(coachNoteEntries.clientId, userId)));
+}
+
+/**
+ * Everything a person has in Ticket, in one JSON document. The fetcher list
+ * below is the export's manifest — adding a section means adding a fetcher
+ * here, not finding the right spot in a hundred-line function.
+ */
+export async function gatherUserExport(userId: string): Promise<UserExport> {
+  const profile = await fetchProfile(userId);
+  const timeline = await fetchTimeline(userId);
+  const workoutTree = await fetchWorkoutTree(userId);
+  const macroRows = await fetchMacros(userId);
+  const prs = await fetchPrs(userId);
+  const progressions = await fetchProgressions(userId);
+  const goalRows = await fetchGoals(userId);
+  const wearables = await fetchWearables(userId);
+  const linkRows = await fetchCoachLinks(userId);
+  const notes = await fetchCoachNotes(userId);
 
   return {
     exportedAt: new Date().toISOString(),
-    profile: {
-      id: user.id,
-      email: user.email,
-      displayName: user.displayName,
-      firstName: user.firstName,
-      lastName: user.lastName,
-      role: user.role,
-      timezone: user.timezone,
-      unitPreference: user.unitPreference,
-      heightCm: user.heightCm,
-      weightKg: user.weightKg,
-      coachingDetails: user.coachingDetails,
-      healthConsentAgreedAt: user.healthConsentAgreedAt,
-      createdAt: user.createdAt,
-    },
-    timeline: entries.map((e) => ({
-      id: e.id,
-      entryDate: e.entryDate,
-      entryType: e.entryType,
-      source: e.source,
-      confidence: e.confidence,
-      payload: e.payload,
-      createdAt: e.createdAt,
-    })),
-    workouts: wods.map((w) => ({
-      id: w.id,
-      title: w.title,
-      startedAt: w.startedAt,
-      completedAt: w.completedAt,
-      notes: w.notes,
-      benchmarkId: w.benchmarkId,
-      benchmarkValue: w.benchmarkValue,
-      parts: parts
-        .filter((p) => p.workoutId === w.id)
-        .map((p) => ({
-          name: p.name,
-          type: p.type,
-          rounds: p.rounds,
-          timeCapSeconds: p.timeCapSeconds,
-          durationSeconds: p.durationSeconds,
-          result: p.result,
-          notes: p.notes,
-          sets: sets
-            .filter((s) => s.workoutPartId === p.id)
-            .map((s) => ({
-              movementId: s.movementId,
-              movementRaw: s.movementRaw,
-              reps: s.reps,
-              weightKg: s.weightKg,
-              e1rmKg: s.e1rmKg,
-              distanceM: s.distanceM,
-              durationSeconds: s.durationSeconds,
-              rounds: s.rounds,
-              notes: s.notes,
-            })),
-        })),
-    })),
-    macros: macroRows.map((m) => ({
-      id: m.id,
-      entryDate: m.entryDate,
-      mealName: m.mealName,
-      calories: m.calories,
-      proteinG: m.proteinG,
-      carbsG: m.carbsG,
-      fatG: m.fatG,
-      createdAt: m.createdAt,
-    })),
-    prs: prs.map((p) => ({
-      id: p.id,
-      movement: p.movement,
-      metric: p.metric,
-      value: p.value,
-      achievedAt: p.achievedAt,
-      type: p.type,
-    })),
-    progressions: progressions.map((p) => ({
-      id: p.id,
-      family: p.family,
-      fromMovement: p.fromMovement,
-      achievedAt: p.achievedAt,
-    })),
-    goals: goalRows.map((g) => ({
-      id: g.id,
-      type: g.type,
-      name: g.name,
-      targetValue: g.targetValue,
-      targetUnit: g.targetUnit,
-      currentValue: g.currentValue,
-      deadline: g.deadline,
-      status: g.status,
-      createdAt: g.createdAt,
-      updatedAt: g.updatedAt,
-    })),
+    profile,
+    timeline,
+    workouts: workoutTree,
+    macros: macroRows,
+    prs,
+    progressions,
+    goals: goalRows,
     wearableConnections: wearables,
     coachLinks: linkRows,
     coachNotes: notes,

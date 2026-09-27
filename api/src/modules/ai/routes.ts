@@ -25,6 +25,43 @@ import { parseStrengthLine } from "../../services/strengthFastPath.js";
 import { saveMacros, saveNote, saveWorkout } from "../../services/timeline.js";
 import { categorizeLogInput, type StructuredCategories } from "../../services/structuredParse.js";
 
+/**
+ * The two save responses (/ai/log and /ai/confirm) differ only in the extras
+ * they carry, and the three `in saved` guards were repeated verbatim in both —
+ * one shape, one place, so a field added to `persist` cannot be forgotten in
+ * whichever handler nobody is looking at.
+ */
+function savedPayload(
+  entry: ParsedEntry,
+  saved: Awaited<ReturnType<typeof persist>>,
+  extra: Record<string, unknown>,
+) {
+  return {
+    status: "saved",
+    entry,
+    saved,
+    prs: "prs" in saved ? saved.prs : [],
+    progressions: "progressions" in saved ? saved.progressions : [],
+    goalHits: "goalHits" in saved ? saved.goalHits : [],
+    ...extra,
+  };
+}
+
+/**
+ * Re-resolve movement ids on an entry the user edited before confirming, so a
+ * hand-typed movement ("back squat") still lands on the canonical record.
+ */
+function resolveMovementIds(entry: ParsedEntry, resolve: (raw: string) => { id: string } | null) {
+  if (entry.entryType !== "workout") return;
+  for (const part of entry.parts) {
+    for (const set of part.sets) {
+      if (set.movementId) continue;
+      const match = resolve(set.movement);
+      if (match) set.movementId = match.id;
+    }
+  }
+}
+
 const IMAGE_MIMES = new Set(["image/jpeg", "image/png", "image/webp"]);
 const AUDIO_MIMES = new Set([
   "audio/wav",
@@ -196,44 +233,18 @@ export async function aiRoutes(app: FastifyInstance): Promise<void> {
     }
 
     const saved = await persist(req.auth.sub, result.entry, source, result.confidence, categories);
-    return reply.code(201).send({
-      status: "saved",
-      entry: result.entry,
-      saved,
-      categories,
-      prs: "prs" in saved ? saved.prs : [],
-      progressions: "progressions" in saved ? saved.progressions : [],
-      goalHits: "goalHits" in saved ? saved.goalHits : [],
-      transcript,
-    });
+    return reply.code(201).send(savedPayload(result.entry, saved, { categories, transcript }));
   });
 
   app.post("/ai/confirm", { preHandler: [requireAuth, aiWriteLimit] }, async (req, reply) => {
     const body = parseBody(confirmSchema, req.body);
-    // Re-resolve movements on the confirmed entry so edited text is canonical.
     const resolve = await buildMovementResolver();
     const entry: ParsedEntry = body.entry;
 
-    if (entry.entryType === "workout") {
-      for (const part of entry.parts) {
-        for (const set of part.sets) {
-          if (!set.movementId) {
-            const m = resolve(set.movement);
-            if (m) set.movementId = m.id;
-          }
-        }
-      }
-    }
+    resolveMovementIds(entry, resolve);
 
     const saved = await persist(req.auth.sub, entry, body.source, body.confidence);
-    return reply.code(201).send({
-      status: "saved",
-      entry,
-      saved,
-      prs: "prs" in saved ? saved.prs : [],
-      progressions: "progressions" in saved ? saved.progressions : [],
-      goalHits: "goalHits" in saved ? saved.goalHits : [],
-    });
+    return reply.code(201).send(savedPayload(entry, saved, {}));
   });
 
   app.post("/ai/query", { preHandler: [requireAuth, aiQueryLimit] }, async (req) => {

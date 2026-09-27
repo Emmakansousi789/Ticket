@@ -14,7 +14,7 @@ import { errorMessage } from "../lib/errors";
 
 type Props = NativeStackScreenProps<RootStackParamList, "WorkoutThread">;
 
-function shortDate(iso: string | null): string {
+function formatSessionDate(iso: string | null): string {
   if (!iso) return "";
   return new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric" });
 }
@@ -91,7 +91,7 @@ function SessionCard({
     <Card style={styles.card}>
       <View style={styles.head}>
         <View style={styles.headLeft}>
-          <Text style={styles.date}>{shortDate(member.completedAt)}</Text>
+          <Text style={styles.date}>{formatSessionDate(member.completedAt)}</Text>
           {member.title ? <Text style={styles.title}>{member.title}</Text> : null}
         </View>
         {previous ? <Pill label={sessionLabel(member, previous)} /> : <Pill label="Session 1" />}

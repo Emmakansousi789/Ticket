@@ -242,40 +242,55 @@ export function normalizeLocalParsed(raw: unknown): LocalParseOutcome {
   return { status: "ok", entry, confidence };
 }
 
+/**
+ * Slice out the balanced object/array that starts at `start`, ignoring braces
+ * that live inside JSON strings. Returns null when the text runs out before the
+ * opening delimiter is closed, which is how a truncated model reply is
+ * distinguished from a complete one.
+ */
+function sliceBalanced(candidate: string, start: number): string | null {
+  const open = candidate[start];
+  const close = open === "{" ? "}" : "]";
+
+  let depth = 0;
+  let inString = false;
+  let escaped = false;
+
+  for (let i = start; i < candidate.length; i++) {
+    const ch = candidate[i];
+
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (ch === "\\") escaped = true;
+      else if (ch === '"') inString = false;
+      continue;
+    }
+
+    if (ch === '"') inString = true;
+    else if (ch === open) depth++;
+    else if (ch === close) {
+      depth--;
+      if (depth === 0) return candidate.slice(start, i + 1);
+    }
+  }
+  return null;
+}
+
 /** Extract the first JSON object from model output that may be fenced/commented. */
 export function extractJson(text: string): unknown {
   const trimmed = text.trim();
   const fenced = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/);
   const candidate = fenced ? (fenced[1] ?? trimmed) : trimmed;
+
   const start = candidate.search(/[\[{]/);
   if (start === -1) return null;
-  // Walk to the matching close brace/bracket to survive trailing prose.
-  const open = candidate[start];
-  const close = open === "{" ? "}" : "]";
-  let depth = 0;
-  let inString = false;
-  let esc = false;
-  for (let i = start; i < candidate.length; i++) {
-    const ch = candidate[i];
-    if (inString) {
-      if (esc) esc = false;
-      else if (ch === "\\") esc = true;
-      else if (ch === '"') inString = false;
-      continue;
-    }
-    if (ch === '"') inString = true;
-    else if (ch === open) depth++;
-    else if (ch === close) {
-      depth--;
-      if (depth === 0) {
-        const slice = candidate.slice(start, i + 1);
-        try {
-          return JSON.parse(slice);
-        } catch {
-          return null;
-        }
-      }
-    }
+
+  const slice = sliceBalanced(candidate, start);
+  if (slice === null) return null;
+
+  try {
+    return JSON.parse(slice);
+  } catch {
+    return null;
   }
-  return null;
 }

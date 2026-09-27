@@ -6,7 +6,9 @@ import type { ParsedEntry } from "../api/types";
  * formatting is unit-tested.
  */
 
-const LB_PER_KG = 2.204_62;
+// LB_PER_KG lives in ./units so the display factor cannot drift from the
+// conversion factor the rest of the app uses.
+import { LB_PER_KG } from "./units";
 
 function displayWeight(kg: number, unitPreference: "metric" | "imperial"): [number, string] {
   if (unitPreference === "imperial") return [Math.round(kg * LB_PER_KG), "lb"];
