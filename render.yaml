@@ -74,13 +74,18 @@ services:
       - key: DATABASE_SSL
         value: require
 
-      # WARNING: "console" only prints verification codes to the service logs.
-      # Switch to "resend" and set RESEND_API_KEY before real users sign up, or
-      # nobody can verify their email address.
+      # Signup is gated on email verification, so delivery is not optional:
+      # with "console" the code only reaches the service logs and nobody who
+      # signs up can ever log in. Set RESEND_API_KEY BEFORE flipping this, or
+      # signup starts returning 500.
       - key: EMAIL_PROVIDER
-        value: console
-      # - key: RESEND_API_KEY
-      #   sync: false
+        value: resend
+      - key: RESEND_API_KEY
+        sync: false
+      # Must be a sender on the domain verified in Resend, otherwise every send
+      # is rejected with "Domain is not verified".
+      - key: EMAIL_FROM
+        value: Ticket <no-reply@ticket.app>
 
       # Each must be at least 32 characters. Render generates a suitable random
       # value on first sync.
