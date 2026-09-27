@@ -1,0 +1,94 @@
+# Bring the production database in step with the code, without a terminal.
+#
+# Render's free tier cannot run a pre-deploy command (that is a paid feature)
+# and has no Shell, so the schema has to be applied from somewhere else. This
+# does it from the browser: paste DATABASE_URL into the repository secret once,
+# then press "Run workflow".
+#
+# Manual only. Nothing here runs on a push — schema changes should be a
+# deliberate act, not a side effect of merging.
+
+name: Apply production migrations
+
+on:
+  workflow_dispatch:
+    inputs:
+      seed:
+        description: "Also seed the demo accounts (coach@ / athlete@ticket.app)"
+        type: boolean
+        default: true
+
+concurrency:
+  # Two overlapping runs against one database is how you get a half-applied
+  # migration. One at a time.
+  group: prod-migrations
+  cancel-in-progress: false
+
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: api/package-lock.json
+
+      - name: Install dependencies
+        working-directory: api
+        run: npm ci
+
+      - name: Check schema state before migrating
+        working-directory: api
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          DATABASE_SSL: ${{ vars.DATABASE_SSL || 'require' }}
+        # Read-only. Prints how many migrations are recorded and how many
+        # columns the users table has, which is the quickest way to tell a
+        # partly-migrated database from a healthy one.
+        run: npx tsx scripts/dbCheck.ts
+
+      - name: Apply migrations
+        working-directory: api
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          DATABASE_SSL: ${{ vars.DATABASE_SSL || 'require' }}
+        # NODE_ENV=production matters: in development a checked-in .env would
+        # override the secret and this would quietly migrate the wrong database.
+        # The key/secret values are placeholders. config/env.ts validates their
+        # presence and length at import, but migrate and seed never read them
+        # and never sign a token — all three of them are required, and ENCRYPTION_KEY
+        # is easy to forget because a developer's local .env quietly supplies it.
+        run: |
+          NODE_ENV=production \
+          JWT_SECRET=ci-placeholder-not-used-by-migrate-or-seed-000000 \
+          DATA_ENCRYPTION_KEY=ci-placeholder-not-used-by-migrate-or-seed-00 \
+          ENCRYPTION_KEY=ci-placeholder-not-used-by-migrate-or-seed-000000 \
+          CORS_ORIGINS=http://localhost:8081 \
+          npx tsx src/db/migrate.ts
+
+      - name: Seed demo accounts
+        if: ${{ inputs.seed }}
+        working-directory: api
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          DATABASE_SSL: ${{ vars.DATABASE_SSL || 'require' }}
+        run: |
+          NODE_ENV=production \
+          JWT_SECRET=ci-placeholder-not-used-by-migrate-or-seed-000000 \
+          DATA_ENCRYPTION_KEY=ci-placeholder-not-used-by-migrate-or-seed-00 \
+          ENCRYPTION_KEY=ci-placeholder-not-used-by-migrate-or-seed-000000 \
+          CORS_ORIGINS=http://localhost:8081 \
+          npx tsx src/db/seed.ts
+
+      - name: Verify
+        working-directory: api
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          DATABASE_SSL: ${{ vars.DATABASE_SSL || 'require' }}
+        # users columns should read 23 (code expects 23) and both demo
+        # accounts should appear.
+        run: npx tsx scripts/dbCheck.ts
