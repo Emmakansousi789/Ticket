@@ -5,7 +5,6 @@ import { db } from "../../db/client.js";
 import { AI_PROVIDERS, userAiSettings, users, verificationCodes } from "../../db/schema.js";
 import { decrypt, encrypt } from "../../lib/crypto.js";
 import { Errors, errorMessage } from "../../lib/errors.js";
-import { verifyPassword } from "../../lib/password.js";
 import { parseBody } from "../../lib/validate.js";
 import { requireAuth } from "../../middleware/auth.js";
 import { rateLimit } from "../../middleware/rateLimit.js";
@@ -17,6 +16,7 @@ import {
   notificationPrefsSchema,
 } from "../../services/notificationPrefs.js";
 import { registerPushToken, removePushToken } from "../../services/notifications.js";
+import { deleteAuthUser, signInWithPassword } from "../../services/supabaseAuth.js";
 
 const setKeySchema = z.object({
   provider: z.enum(AI_PROVIDERS),
@@ -177,16 +177,19 @@ export async function accountRoutes(app: FastifyInstance): Promise<void> {
       .select({
         id: users.id,
         email: users.email,
-        passwordHash: users.passwordHash,
+        authUserId: users.authUserId,
         avatarUrl: users.avatarUrl,
       })
       .from(users)
       .where(eq(users.id, req.auth.sub))
       .limit(1);
     if (!user) throw Errors.unauthorized();
-    if (!verifyPassword(body.password, user.passwordHash)) {
-      throw Errors.unauthorized("Incorrect password");
-    }
+    // Confirm the password against Supabase, which now owns credentials. The
+    // local password_hash column is legacy and may be NULL for any account
+    // created after the migration, so it cannot be the check here.
+    if (!user.authUserId) throw Errors.internal("This account is not linked to Supabase Auth");
+    const session = await signInWithPassword(user.email, body.password);
+    if (!session) throw Errors.unauthorized("Incorrect password");
     // Remove externally stored profile PII before deleting the database row.
     // If storage is configured incorrectly, fail clearly instead of reporting
     // success while leaving the avatar object behind.
@@ -195,6 +198,11 @@ export async function accountRoutes(app: FastifyInstance): Promise<void> {
     // Verification codes are keyed by email (not user id) — clear them so a
     // re-signup with the same address starts fresh.
     await db.delete(verificationCodes).where(eq(verificationCodes.email, user.email));
+    // Revoke and delete the Supabase identity too. Without this the person
+    // could sign straight back in and land on an orphaned auth user with no
+    // profile, which resolveLocalUser then rejects — an account that can
+    // neither be used nor cleanly re-created.
+    await deleteAuthUser(user.authUserId).catch(() => {});
     await db.delete(users).where(eq(users.id, user.id));
     return reply.send({ ok: true });
   });

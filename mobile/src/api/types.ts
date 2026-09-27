@@ -56,8 +56,11 @@ export type AuthResponse = {
 export type SignupResponse = {
   status: "pending_verification";
   email: string;
-  expiresIn: number;
-  resendAfter: number;
+  // No longer sent. Supabase Auth owns the verification email and its timing,
+  // so the server has no expiry or resend-cooldown value to report. Optional
+  // rather than removed so an older server still type-checks against this.
+  expiresIn?: number;
+  resendAfter?: number;
   coachLink: {
     status: "connected" | "already_connected";
     coachId: string;

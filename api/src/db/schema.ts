@@ -10,6 +10,7 @@ import {
   text,
   timestamp,
   uniqueIndex,
+  uuid,
   varchar,
 } from "drizzle-orm/pg-core";
 
@@ -102,7 +103,13 @@ export const users = pgTable(
   {
     id: text("id").primaryKey(),
     email: varchar("email", { length: 320 }).notNull(),
-    passwordHash: text("password_hash").notNull(),
+    // Supabase Auth owns credentials, so the hash is legacy: retained only so a
+    // rollback to the previous auth system still finds its data.
+    passwordHash: text("password_hash"),
+    // The auth.users uuid for this person. NULL until the account is migrated.
+    // Unique where present — many rows are still unmigrated, and a plain UNIQUE
+    // constraint would allow only one row per NULL.
+    authUserId: uuid("auth_user_id"),
     displayName: varchar("display_name", { length: 120 }).notNull(),
     role: userRole("role").notNull().default("personal"),
     timezone: varchar("timezone", { length: 64 }).notNull().default("UTC"),

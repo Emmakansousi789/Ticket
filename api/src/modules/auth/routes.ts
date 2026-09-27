@@ -3,15 +3,21 @@ import { z } from "zod";
 import { db } from "../../db/client.js";
 import { users } from "../../db/schema.js";
 import { eq } from "drizzle-orm";
+import { env } from "../../config/env.js";
 import { Errors, errorMessage } from "../../lib/errors.js";
 import { id } from "../../lib/id.js";
-import { hashPassword, verifyPassword } from "../../lib/password.js";
 import { emailSchema, parseBody, passwordSchema } from "../../lib/validate.js";
-import { issueTokens, revokeRefreshToken, rotateRefreshToken } from "../../services/auth.js";
 import { buildDisplayName, signupSchema } from "../../services/signup.js";
 import { redeemCoachCode } from "../../services/coachLink.js";
-import { issueVerificationCode, verifyEmailCode } from "../../services/verification.js";
-import { requireAuth } from "../../middleware/auth.js";
+import {
+  createAuthUser,
+  refreshSession,
+  resendVerification,
+  signInWithPassword,
+  signOut,
+  verifyEmailCode,
+} from "../../services/supabaseAuth.js";
+import { resolveLocalUser, requireAuth } from "../../middleware/auth.js";
 import { rateLimit } from "../../middleware/rateLimit.js";
 import { processAvatar, sniffImageType, uploadAvatar } from "../../services/avatarStorage.js";
 
@@ -81,8 +87,8 @@ export function publicUser(u: typeof users.$inferSelect) {
 }
 
 export async function authRoutes(app: FastifyInstance): Promise<void> {
-  // Step 1: create the account (unverified) and send a 6-digit code. No
-  // tokens are issued until the code is confirmed in /auth/verify.
+  // Create the account in Supabase Auth (unverified) and the matching local
+  // profile row, then let Supabase send the verification email.
   app.post(
     "/auth/signup",
     { preHandler: rateLimit({ windowMs: 60_000, max: 10 }) },
@@ -97,24 +103,40 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
 
       if (existing.length > 0) {
         if (!existing[0]!.emailVerified) {
-          // Idempotent re-signup for an unverified account: re-issue the code.
-          const meta = await issueVerificationCode(body.email);
+          // Idempotent re-signup for an unverified account: ask Supabase to
+          // send the link again rather than creating a duplicate identity.
+          await resendVerification(body.email);
           return reply.code(202).send({
             status: "pending_verification",
             email: body.email,
-            ...meta,
           });
         }
         throw Errors.conflict("An account with this email already exists");
       }
 
+      const displayName = buildDisplayName(body.firstName, body.lastName);
+
+      // Supabase identity first. If the local insert then fails, the auth user
+      // exists with no profile — an orphan that resolveLocalUser will refuse.
+      // That is the safe direction to fail: the next signup with the same
+      // address takes the idempotent branch above and completes the account,
+      // whereas the reverse order would leave an unverifiable identity.
+      const authUser = await createAuthUser({
+        email: body.email,
+        password: body.password,
+        role: body.role,
+        displayName,
+        firstName: body.firstName,
+        lastName: body.lastName,
+      });
+
       const [user] = await db
         .insert(users)
         .values({
           id: id(),
+          authUserId: authUser.id,
           email: body.email,
-          passwordHash: hashPassword(body.password),
-          displayName: buildDisplayName(body.firstName, body.lastName),
+          displayName,
           firstName: body.firstName,
           lastName: body.lastName,
           phone: body.phone?.trim() || null,
@@ -122,6 +144,7 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
           termsAgreedAt: new Date(),
           role: body.role,
           timezone: body.timezone ?? "UTC",
+          emailVerified: false,
         })
         .returning();
       if (!user) throw Errors.internal("Failed to create account");
@@ -148,44 +171,45 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
         }
       }
 
-      const meta = await issueVerificationCode(body.email);
       return reply.code(201).send({
         status: "pending_verification",
         email: body.email,
         coachLink,
         coachCodeError,
-        ...meta,
       });
     },
   );
 
-  // Step 2: confirm the 6-digit code, mark the account verified, issue tokens.
+  // Verify the email address. Supabase sends a link (or a 6-digit code,
+  // depending on the project's template) and owns the token that proves it;
+  // we never see or store that secret.
   app.post(
     "/auth/verify",
     { preHandler: rateLimit({ windowMs: 60_000, max: 10 }) },
     async (req, reply) => {
       const body = parseBody(verifySchema, req.body);
-      const ok = await verifyEmailCode(body.email, body.code);
-      if (!ok) throw Errors.unauthorized("Invalid or expired verification code");
+      const session = await verifyEmailCode(body.email, body.code);
+      if (!session) throw Errors.unauthorized("Invalid or expired verification code");
 
-      const [user] = await db.select().from(users).where(eq(users.email, body.email)).limit(1);
+      // The address is confirmed at this point; mirror it onto the local row so
+      // /auth/me and RLS see one consistent answer.
+      const [user] = await db
+        .update(users)
+        .set({ emailVerified: true, updatedAt: new Date() })
+        .where(eq(users.email, body.email))
+        .returning();
       if (!user) throw Errors.unauthorized("Invalid or expired verification code");
 
-      if (!user.emailVerified) {
-        const [updated] = await db
-          .update(users)
-          .set({ emailVerified: true, updatedAt: new Date() })
-          .where(eq(users.id, user.id))
-          .returning();
-        if (updated) user.emailVerified = true;
-      }
-
-      const tokens = await issueTokens(user, { userAgent: req.headers["user-agent"] });
-      return reply.send({ user: publicUser(user), ...tokens });
+      return reply.send({
+        user: publicUser(user),
+        accessToken: session.accessToken,
+        refreshToken: session.refreshToken,
+        expiresIn: env.ACCESS_TOKEN_TTL_SECONDS,
+      });
     },
   );
 
-  // Resend the code for an unverified account. Returns a generic response for
+  // Resend the verification message. Returns a generic response for
   // unknown/already-verified emails to avoid user enumeration.
   app.post(
     "/auth/resend-code",
@@ -202,8 +226,8 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
         return reply.send({ status: "pending_verification", email: body.email });
       }
 
-      const meta = await issueVerificationCode(body.email);
-      return reply.send({ status: "pending_verification", email: body.email, ...meta });
+      await resendVerification(body.email);
+      return reply.send({ status: "pending_verification", email: body.email });
     },
   );
 
@@ -212,19 +236,27 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
     { preHandler: rateLimit({ windowMs: 60_000, max: 10 }) },
     async (req, reply) => {
       const body = parseBody(loginSchema, req.body);
-      const [user] = await db.select().from(users).where(eq(users.email, body.email)).limit(1);
-      // Always run the KDF check even when the user is missing, to reduce
-      // user-enumeration timing side channels.
-      if (!user || !verifyPassword(body.password, user.passwordHash)) {
-        throw Errors.unauthorized("Invalid email or password");
-      }
-      if (!user.emailVerified) {
+      const result = await signInWithPassword(body.email, body.password);
+
+      // null means the password was right but the address is unconfirmed.
+      if (!result) {
         throw Errors.emailNotVerified("Please verify your email before signing in", {
-          email: user.email,
+          email: body.email,
         });
       }
-      const tokens = await issueTokens(user, { userAgent: req.headers["user-agent"] });
-      return reply.send({ user: publicUser(user), ...tokens });
+
+      // Link a pre-Supabase account on its first successful sign-in. The
+      // middleware does the same thing; doing it here means the very first
+      // response already carries a working identity.
+      const user = await resolveLocalUser(result.user);
+      if (!user) throw Errors.unauthorized("No app account is linked to this identity");
+
+      return reply.send({
+        user: publicUser(user),
+        accessToken: result.accessToken,
+        refreshToken: result.refreshToken,
+        expiresIn: env.ACCESS_TOKEN_TTL_SECONDS,
+      });
     },
   );
 
@@ -233,20 +265,30 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
     { preHandler: rateLimit({ windowMs: 60_000, max: 30 }) },
     async (req, reply) => {
       const body = parseBody(refreshSchema, req.body);
-      const { user, tokens } = await rotateRefreshToken(
-        body.refreshToken,
-        req.headers["user-agent"],
-      );
-      return reply.send({ user: publicUser(user), ...tokens });
+      const session = await refreshSession(body.refreshToken);
+      if (!session) throw Errors.unauthorized("Invalid or expired refresh token");
+      return reply.send({
+        ...session,
+        expiresIn: env.ACCESS_TOKEN_TTL_SECONDS,
+      });
     },
   );
 
+  // Revoke every Supabase session for this user. Takes the access token rather
+  // than a refresh token so the identity is authenticated before we revoke
+  // anything — a body-supplied token would let anyone sign anyone out.
   app.post(
     "/auth/logout",
-    { preHandler: rateLimit({ windowMs: 60_000, max: 30 }) },
+    { preHandler: [requireAuth, rateLimit({ windowMs: 60_000, max: 30 })] },
     async (req) => {
-      const body = parseBody(refreshSchema, req.body);
-      await revokeRefreshToken(body.refreshToken);
+      const [user] = await db
+        .select({ authUserId: users.authUserId })
+        .from(users)
+        .where(eq(users.id, req.auth.sub))
+        .limit(1);
+      // Best-effort: the client clears its own tokens regardless, so a failure
+      // here must not turn a successful sign-out into an error.
+      if (user?.authUserId) await signOut(user.authUserId).catch(() => {});
       return { ok: true };
     },
   );
