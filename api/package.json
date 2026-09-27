@@ -16,6 +16,7 @@
     "format:write": "prettier --write .",
     "lint": "npm run format",
     "migrate": "tsx src/db/migrate.ts",
+    "migrate:baseline": "tsx src/db/migrate.ts --baseline",
     "seed": "tsx src/db/seed.ts",
     "test": "node --import tsx --test test/*.test.ts"
   },
