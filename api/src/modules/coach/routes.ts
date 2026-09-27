@@ -103,7 +103,9 @@ function toHealthTrendPoint(e: TimelineEntry) {
     source: e.source,
     data: deserializeHealthPayload(e.payload),
   };
-} /** Build the recovery/sleep trend rows for a client overview. */
+}
+
+/** Build the recovery/sleep trend rows for a client overview. */
 function buildRecoveryTrend(healthRows: TimelineEntry[]) {
   return healthRows.filter((e) => isHealthEntryType(e.entryType)).map(toHealthTrendPoint);
 }

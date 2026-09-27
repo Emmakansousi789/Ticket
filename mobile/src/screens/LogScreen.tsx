@@ -28,7 +28,7 @@ import { computeStreak } from "../lib/streak";
 import { currentGreeting } from "../lib/greeting";
 import { describeLoggedEntry, firstSetLine } from "../lib/logSummary";
 import { playPenScratch } from "../lib/sounds";
-import { todayKey } from "../lib/dates";
+import { isoDayKey, shortDate, todayKey } from "../lib/dates";
 import { colors, fonts, radius, spacing, type as typeScale } from "../theme";
 import type { RootStackParamList } from "../navigation/types";
 import { useAuth } from "../auth/AuthContext";
@@ -135,7 +135,7 @@ export function LogScreen() {
   // own 14-day window internally) and re-runs after every save/undo.
   const loadRecent = useCallback(async () => {
     try {
-      const from = new Date(Date.now() - 90 * 86_400_000).toISOString().slice(0, 10);
+      const from = isoDayKey(new Date(Date.now() - 90 * 86_400_000));
       const [res, prsRes] = await Promise.all([
         api<{ entries: TimelineEntry[] }>(`/timeline?from=${from}&limit=200`),
         api<{ prs: Pr[] }>("/prs").catch(() => ({ prs: [] as Pr[] })),
@@ -144,7 +144,7 @@ export function LogScreen() {
       setRecap(buildWeeklyRecap(res.entries, prsRes.prs));
       setStreak(
         computeStreak(
-          res.entries.map((e) => e.entryDate.slice(0, 10)),
+          res.entries.map((e) => shortDate(e.entryDate)),
           todayKey(),
         ),
       );
@@ -537,10 +537,9 @@ function ConfirmCard({
 
 function recentDates(): Array<{ label: string; value: string }> {
   const now = new Date();
-  const fmt = (d: Date) => d.toISOString().slice(0, 10);
-  const today = fmt(now);
-  const yesterday = fmt(new Date(now.getTime() - 86_400_000));
-  const twoDays = fmt(new Date(now.getTime() - 2 * 86_400_000));
+  const today = isoDayKey(now);
+  const yesterday = isoDayKey(new Date(now.getTime() - 86_400_000));
+  const twoDays = isoDayKey(new Date(now.getTime() - 2 * 86_400_000));
   return [
     { label: "Today", value: today },
     { label: "Yesterday", value: yesterday },

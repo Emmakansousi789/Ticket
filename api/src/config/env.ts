@@ -14,6 +14,12 @@ const boolFromStr = z
 const schema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   PORT: z.coerce.number().int().positive().default(4000),
+  // Comma-separated allowlist of browser origins. The permissive default is
+  // safe here and is NOT a security boundary: CORS is enforced by browsers,
+  // and native mobile clients (this app included) send no Origin header at
+  // all, so a non-browser caller is unaffected by this value either way.
+  // Real access control is the bearer-token auth middleware plus rate limiting.
+  // A future web client should set this to its real origin(s).
   CORS_ORIGINS: z.string().default("*"),
   DATABASE_URL: z.string().min(1),
   // TLS mode for the database connection. "off" for local docker Postgres;

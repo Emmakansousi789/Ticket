@@ -5,6 +5,8 @@
  * Pure functions so the milestone logic is unit-testable under Node.
  */
 
+import { isoDayKey } from "./dates";
+
 /** Milestone tier — the component maps this to the streak icon color. */
 export type StreakTier = "none" | "week" | "month" | "century";
 
@@ -19,12 +21,12 @@ export function computeStreak(dayKeys: string[], todayKey: string): number {
   if (Number.isNaN(cursor)) return 0;
   if (!days.has(todayKey)) {
     cursor -= DAY;
-    if (!days.has(new Date(cursor).toISOString().slice(0, 10))) return 0;
+    if (!days.has(isoDayKey(new Date(cursor)))) return 0;
   }
   let streak = 0;
   // Bounded walk: a streak longer than the number of known days is impossible.
   while (streak < dayKeys.length + 1) {
-    const key = new Date(cursor).toISOString().slice(0, 10);
+    const key = isoDayKey(new Date(cursor));
     if (!days.has(key)) break;
     streak += 1;
     cursor -= DAY;

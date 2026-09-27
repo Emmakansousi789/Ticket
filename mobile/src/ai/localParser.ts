@@ -6,6 +6,7 @@ import type {
   WorkoutPart,
   WorkoutSet,
 } from "../api/types";
+import { todayKey } from "../lib/dates";
 
 /**
  * Normalizes the raw JSON emitted by the local model into the same structured
@@ -75,13 +76,6 @@ function int(v: unknown): number | null {
 // ---- date handling --------------------------------------------------------
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-
-function todayKey(): string {
-  const d = new Date();
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${d.getFullYear()}-${m}-${day}`;
-}
 
 function coerceDate(raw: unknown, reasons: string[]): string | null {
   if (typeof raw !== "string" || !DATE_RE.test(raw)) {

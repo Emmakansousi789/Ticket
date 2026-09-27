@@ -12,7 +12,7 @@ import { Feather } from "@expo/vector-icons";
 import { useFocusEffect } from "@react-navigation/native";
 import { api } from "../api/client";
 import type { MacroGoals, Pr, Progression, TimelineEntry, User } from "../api/types";
-import { todayKey } from "../lib/dates";
+import { isoDayKey, shortDate, todayKey } from "../lib/dates";
 import { formatPr } from "../lib/formatters";
 import { computeDips, type Dip } from "../lib/dips";
 import { colors, radius, spacing, type as typeScale } from "../theme";
@@ -57,6 +57,25 @@ function macroNum(v: unknown): number {
  * Collapsed: date + mini stats + "tap to expand" affordance.
  * Expanded: full journal feed.
  */
+/** Total the day's macro entries into a single additive summary. */
+function sumMacros(entries: TimelineEntry[]): Omit<Summary, "prs" | "progressions" | "entries"> {
+  let calories = 0;
+  let proteinG = 0;
+  let carbsG = 0;
+  let fatG = 0;
+
+  for (const e of entries) {
+    if (e.entryType !== "macros") continue;
+    const p = e.payload ?? {};
+    calories += macroNum(p.calories);
+    proteinG += macroNum(p.proteinG);
+    carbsG += macroNum(p.carbsG);
+    fatG += macroNum(p.fatG);
+  }
+
+  return { calories, proteinG, carbsG, fatG };
+}
+
 export function DailySummary({ onLoaded, refreshSignal }: Props = {}) {
   const [data, setData] = useState<Summary>(EMPTY);
   const [expanded, setExpanded] = useState(false);
@@ -67,9 +86,7 @@ export function DailySummary({ onLoaded, refreshSignal }: Props = {}) {
     const today = todayKey();
     try {
       // 8 days of history so dips can compare today against the trailing week.
-      const from = new Date(new Date(`${today}T00:00:00Z`).getTime() - 7 * 86_400_000)
-        .toISOString()
-        .slice(0, 10);
+      const from = isoDayKey(new Date(new Date(`${today}T00:00:00Z`).getTime() - 7 * 86_400_000));
       const [timeline, prsRes, progRes, meRes] = await Promise.all([
         api<{ entries: TimelineEntry[] }>(`/timeline?from=${from}&to=${today}&limit=200`),
         api<{ prs: Pr[] }>("/prs"),
@@ -81,27 +98,11 @@ export function DailySummary({ onLoaded, refreshSignal }: Props = {}) {
 
       const allEntries = timeline.entries;
       const entries = allEntries.filter((e) => e.entryDate === today);
-      let calories = 0;
-      let proteinG = 0;
-      let carbsG = 0;
-      let fatG = 0;
-      for (const e of entries) {
-        if (e.entryType === "macros") {
-          const p = e.payload ?? {};
-          calories += macroNum(p.calories);
-          proteinG += macroNum(p.proteinG);
-          carbsG += macroNum(p.carbsG);
-          fatG += macroNum(p.fatG);
-        }
-      }
 
       setData({
-        calories,
-        proteinG,
-        carbsG,
-        fatG,
-        prs: prsRes.prs.filter((p) => p.achievedAt.slice(0, 10) === today),
-        progressions: progRes.progressions.filter((p) => p.achievedAt.slice(0, 10) === today),
+        ...sumMacros(entries),
+        prs: prsRes.prs.filter((p) => shortDate(p.achievedAt) === today),
+        progressions: progRes.progressions.filter((p) => shortDate(p.achievedAt) === today),
         entries,
       });
       setDips(computeDips(allEntries, today));

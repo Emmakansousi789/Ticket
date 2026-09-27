@@ -41,6 +41,7 @@ import {
 import { StatsSkeleton } from "../components/Skeleton";
 import { KettlebellIndicator } from "../components/KettlebellRefresh";
 import { NotebookEmpty } from "../components/NotebookEmpty";
+import { shortDate } from "../lib/dates";
 import { GoalCard } from "../components/goals";
 import { BenchmarkCard } from "../components/benchmarks";
 import { ManageNavigation } from "../components/ManageNavigation";
@@ -61,7 +62,6 @@ import { buildVitalitySummaries } from "../vitality/fromTimeline";
 import { haptics } from "../lib/haptics";
 import { errorMessage } from "../lib/errors";
 import { weightUnit, type UnitPreference } from "../lib/units";
-import { shortDate } from "../lib/dates";
 import { selectStatsView, type FilterTab, type WorkoutSummary } from "../lib/statsFilter";
 import { useUnitPreference } from "../lib/useUnitPreference";
 
@@ -812,7 +812,6 @@ function formatValue(p: Pr): string {
     return `${Math.floor(p.value / 60)}:${String(Math.round(p.value % 60)).padStart(2, "0")}`;
   return `${p.value} ${p.metric}`;
 }
-
 const styles = StyleSheet.create({
   /* Filter pills */
   filterRow: {
