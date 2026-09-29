@@ -19,12 +19,24 @@
 Each of these needs an account, a credential, a hosting decision, a device, or a
 product call. They are listed here so the handoff is unambiguous:
 
+- **API hosting (decided 2026-09-28, unfixed by agreement):** the Render free-tier
+  service behind `https://ticket-kiff.onrender.com` is dead (health check times
+  out) and Supabase hosts no Edge Functions, so **no production API is currently
+  reachable** — yet `mobile/eas.json` production/preview profiles still point at
+  the dead URL and `render.yaml` still describes the Render deploy. Agreed next
+  step: prove auth end-to-end first, then pick a host (Render paid tier keeps
+  `render.yaml` mostly valid; Fly.io/Railway need a Dockerfile), deploy the API,
+  and only then update `eas.json` `EXPO_PUBLIC_API_URL`. A TestFlight build
+  before that lands would ship an app that cannot reach its backend.
+
 - **Resend (production email):** sign up at resend.com → API Keys → create a key → Domains → verify your domain with the DNS records they give you → set `EMAIL_PROVIDER=resend`, `RESEND_API_KEY=re_...`, and `EMAIL_FROM=Ticket <no-reply@yourdomain.com>` in the production env. Until then `EMAIL_PROVIDER` defaults to `console` and signup codes are only printed to the server log — nobody receives an email. Test with `npx tsx scripts/test-email.ts you@email.com`.
 - **Apple Developer Program:** pay the annual fee, activate the App ID for `app.ticket.mobile`, create the App Store Connect record, and set the signing team in Xcode.
 - **Google Play developer account:** verify developer identity, create the app record for `app.ticket.mobile`, and enable Play App Signing.
 - **EAS (if you take that path):** `eas login`, `eas init`, then `eas credentials`. For live push you additionally need `EXPO_ACCESS_TOKEN` and `EXPO_PROJECT_ID` in the API env — until then `sendPush` no-ops with a log line.
 - **Hosting the legal pages:** the final Privacy Policy and Terms text already exist in `docs/`, but they must live at public HTTPS URLs before you replace the three placeholders in `mobile/src/legal.ts` (`PRIVACY_POLICY_URL`, `TERMS_URL`, `SUPPORT_EMAIL`). Apple rejects apps whose legal links 404. You also need a monitored support inbox.
-- **Supabase:** provide a working `DATABASE_URL` for the production tenant, configure a Storage bucket for avatars, and apply migrations 0001–0022 to it. (`0022` *is* applied on the local database — `schema_migrations` shows it and `users.unit_preference` defaults to `imperial` — but nothing has been applied to a production tenant yet, because that tenant does not exist yet.)
+- **Supabase (2026-09-28: auth verified end-to-end):** the `Ticket` project (`bptlrswcihatcdssxwvu`) now holds the full schema — all 23 migrations recorded, including `0023_supabase_auth_link` — and `api/.env` points at its session pooler with a fresh database password (reset 2026-09-28; the old one was dead). Demo accounts `coach@ticket.app` / `athlete@ticket.app` (`password123`) are seeded as confirmed Supabase Auth identities and sign in against the live API stack. Remaining Supabase work: configure the Storage bucket for avatars, and decide SMTP before opening signups to real testers (Supabase's built-in email is rate-limited to a handful per hour).
+- **Configure custom SMTP in Supabase before opening signups to real testers.** Dashboard → Project Settings → Authentication → SMTP. Supabase's built-in email sender is hard rate-limited to a handful of messages per hour, which is fine for the two demo accounts but means real testers' verification emails silently stop arriving — and an unverified tester cannot sign in at all. Verify the custom SMTP provider with a test signup end-to-end (email arrives, code verifies) before inviting anyone.
+- **Rotate the Supabase service-role key and the database password.** Both were briefly visible in a browser-view transcript during the 2026-09-28 session (the API-keys page with the secret revealed, and the password-reset dialog). Rotate in Dashboard → API Keys (roll the secret key) and Project Settings → Database (Reset password), then immediately update `api/.env`: `SUPABASE_SERVICE_ROLE_KEY` and the password inside `DATABASE_URL` (rebuild the session-pooler URL after the reset). Update the same values wherever the API deploys once hosting exists. Do both before any real users sign up.
 - **AI key:** if you want an end-to-end cloud AI trace, supply a real `GEMINI_API_KEY` server-side. Voice and image logging need it; on-device text parsing does not.
 - **CORS + rate-limit topology:** set `CORS_ORIGINS` to a specific host in production, and tell me whether the API sits behind a proxy that rewrites `X-Forwarded-For` or is directly exposed — that decides whether the rate-limit IP finding needs a code change.
 - **Backups, monitoring, error reporting:** pick a host and vendors, and set up automated database backups, uptime monitoring, and a log/error destination. All need accounts.

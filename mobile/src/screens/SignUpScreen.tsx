@@ -91,6 +91,7 @@ export function SignUpScreen() {
       const res = await signUp({
         email: email.trim(),
         password,
+        confirmPassword,
         firstName: firstName.trim(),
         lastName: lastName.trim(),
         phone: phone.trim(),

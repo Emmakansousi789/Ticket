@@ -72,6 +72,10 @@ export type SignupResponse = {
 export type SignupInput = {
   email: string;
   password: string;
+  // The API schema requires the confirmation field (services/signup.ts), and
+  // the server re-checks the match even though the form already validates it,
+  // so it must be sent or every signup fails with "Invalid request body".
+  confirmPassword: string;
   firstName: string;
   lastName: string;
   phone: string;
