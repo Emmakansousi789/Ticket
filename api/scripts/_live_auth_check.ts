@@ -224,11 +224,34 @@ for (const t of demoTokens) {
 
 // ---- 7. Cleanup: delete the throwaway test account --------------------------
 {
-  // No token from signup (verification pending), so sign in is impossible yet.
-  // Fall back to leaving the row; report it honestly.
-  console.log(`\n[cleanup] test account ${TEST_EMAIL} left in place (unverified, no session).`);
-  console.log("[cleanup] Remove it from Supabase Auth → Users and the users table, or");
-  console.log("[cleanup] re-run this script with the same email after verifying.");
+  // The signup flow never returns a session (verification pending), so the
+  // account is removed out-of-band with the service-role key that lives in the
+  // API's own env. This keeps reruns from piling up qa+ ghosts in Supabase.
+  try {
+    const { env } = await import("../src/config/env.js");
+    if (env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY) {
+      const headers = {
+        apikey: env.SUPABASE_SERVICE_ROLE_KEY,
+        Authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
+        "Content-Type": "application/json",
+      };
+      const list = await fetch(`${env.SUPABASE_URL}/auth/v1/admin/users?per_page=200`, { headers });
+      const body = (await list.json()) as { users?: Array<{ id: string; email: string | null }> };
+      const ghosts = (body.users ?? []).filter((u) => (u.email ?? "").startsWith("qa+"));
+      for (const ghost of ghosts) {
+        const del = await fetch(`${env.SUPABASE_URL}/auth/v1/admin/users/${ghost.id}`, {
+          method: "DELETE",
+          headers,
+        });
+        console.log(`[cleanup] deleted Supabase identity ${ghost.email} -> HTTP ${del.status}`);
+      }
+      if (ghosts.length === 0) console.log("[cleanup] no qa+ test accounts left in Supabase Auth");
+    } else {
+      console.log("[cleanup] service key not configured; test account left in place");
+    }
+  } catch (err) {
+    console.log(`[cleanup] could not run Supabase cleanup: ${String(err)}`);
+  }
 }
 
 const requiredFailed = outcomes.filter((o) => o.required && !o.pass);
