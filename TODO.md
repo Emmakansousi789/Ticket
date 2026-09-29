@@ -19,15 +19,7 @@
 Each of these needs an account, a credential, a hosting decision, a device, or a
 product call. They are listed here so the handoff is unambiguous:
 
-- **API hosting (decided 2026-09-28, unfixed by agreement):** the Render free-tier
-  service behind `https://ticket-kiff.onrender.com` is dead (health check times
-  out) and Supabase hosts no Edge Functions, so **no production API is currently
-  reachable** — yet `mobile/eas.json` production/preview profiles still point at
-  the dead URL and `render.yaml` still describes the Render deploy. Agreed next
-  step: prove auth end-to-end first, then pick a host (Render paid tier keeps
-  `render.yaml` mostly valid; Fly.io/Railway need a Dockerfile), deploy the API,
-  and only then update `eas.json` `EXPO_PUBLIC_API_URL`. A TestFlight build
-  before that lands would ship an app that cannot reach its backend.
+- **API hosting — RESOLVED 2026-09-28, deployed to Vercel.** The dead Render free-tier service (`ticket-kiff.onrender.com`) is replaced by a serverless deployment of the same Fastify app: `https://ticket-api-phi.vercel.app/api` (project `ticket-api`, entry `api/api/index.ts`, routing via the rewrite in `api/vercel.json`, secrets via `vercel env` — verified live with demo logins and typed error paths). `mobile/eas.json` preview/production profiles now point at the new URL. Known trade-offs while on Vercel's serverless: the in-memory rate limiter is per lambda instance (limits approximate — move to Redis for hard limits), cold starts add latency to the first request after idle, and the DB must stay on the session pooler (5432) for RLS context. `render.yaml` is now vestigial and can be deleted whenever convenient.
 
 - **Resend (production email):** sign up at resend.com → API Keys → create a key → Domains → verify your domain with the DNS records they give you → set `EMAIL_PROVIDER=resend`, `RESEND_API_KEY=re_...`, and `EMAIL_FROM=Ticket <no-reply@yourdomain.com>` in the production env. Until then `EMAIL_PROVIDER` defaults to `console` and signup codes are only printed to the server log — nobody receives an email. Test with `npx tsx scripts/test-email.ts you@email.com`.
 - **Apple Developer Program:** pay the annual fee, activate the App ID for `app.ticket.mobile`, create the App Store Connect record, and set the signing team in Xcode.

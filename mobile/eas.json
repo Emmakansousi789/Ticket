@@ -17,7 +17,7 @@
       "channel": "preview",
       "env": {
         "APP_VARIANT": "preview",
-        "EXPO_PUBLIC_API_URL": "local"
+        "EXPO_PUBLIC_API_URL": "https://ticket-api-phi.vercel.app/api"
       }
     },
     "production": {
@@ -25,7 +25,7 @@
       "autoIncrement": true,
       "env": {
         "APP_VARIANT": "production",
-        "EXPO_PUBLIC_API_URL": "https://ticket-kiff.onrender.com"
+        "EXPO_PUBLIC_API_URL": "https://ticket-api-phi.vercel.app/api"
       },
       "ios": {
         "image": "macos-sequoia-15.6-xcode-26.0"

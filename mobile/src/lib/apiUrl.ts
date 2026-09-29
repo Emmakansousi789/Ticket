@@ -28,6 +28,6 @@ export function missingApiUrlWarning(configured: string | undefined): string | n
   if (!isUnset(configured)) return null;
   return (
     "EXPO_PUBLIC_API_URL is not set, so requests go to the local dev API. " +
-    "Set it per build profile in eas.json (production: https://ticket-kiff.onrender.com)."
+    "Set it per build profile in eas.json (production: https://ticket-api-phi.vercel.app/api)."
   );
 }
