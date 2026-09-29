@@ -35,10 +35,21 @@ function createStore(): Map<string, Bucket> {
 
 /** Resolve the effective client IP (trustProxy is on, so req.ip honors X-Forwarded-For). */
 export function clientIp(req: FastifyRequest): string {
+  // On Vercel, `X-Forwarded-For` is `client, ..., vercel-edge`, and the client
+  // controls every hop BEFORE the edge — the leftmost value the old code read
+  // was attacker-choosable, so one header flip evaded every per-IP bucket.
+  // Vercel's edge appends the real connecting address as the LAST hop (and
+  // strips untrusted inbound entries), so the last value is the only
+  // trustworthy one. req.ip is kept as the fallback for non-proxied runs.
   const fwd = req.headers["x-forwarded-for"];
-  if (typeof fwd === "string" && fwd.length > 0) {
-    return fwd.split(",")[0]!.trim() || "unknown";
-  }
+  const entries =
+    typeof fwd === "string"
+      ? fwd
+          .split(",")
+          .map((s) => s.trim())
+          .filter(Boolean)
+      : [];
+  if (entries.length > 0) return entries[entries.length - 1]!;
   return req.ip ?? "unknown";
 }
 

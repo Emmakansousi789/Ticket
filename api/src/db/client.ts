@@ -2,6 +2,7 @@ import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
 import pg from "pg";
 import { parse as parseConnectionString } from "pg-connection-string";
 import { env } from "../config/env.js";
+import { SUPABASE_ROOT_CA_2021 } from "../lib/supabaseCa.js";
 import * as schema from "./schema.js";
 import { authContext } from "./authContext.js";
 
@@ -63,8 +64,21 @@ class TenantPool extends Pool {
 // single authority for TLS: a `?sslmode=` baked into a Supabase URL (which
 // node-postgres maps to strict cert verification) can't silently override it.
 const dbConn = parseConnectionString(env.DATABASE_URL);
-const ssl =
-  env.DATABASE_SSL === "off" ? undefined : { rejectUnauthorized: env.DATABASE_SSL === "require" };
+
+/**
+ * TLS policy for the DB connection. "ca" is the production mode: the Supabase
+ * session pooler presents a chain self-signed by Supabase's own Root 2021 CA,
+ * which system-trust verification rejects, so the CA is pinned (embedded in
+ * lib/supabaseCa.ts, no filesystem lookup — this runs in a lambda) and
+ * verification is enforced against it. Verified against the live pooler; the
+ * CA is valid through 2031-04-26.
+ */
+function sslConfig(): pg.ConnectionConfig["ssl"] {
+  if (env.DATABASE_SSL === "off") return undefined;
+  if (env.DATABASE_SSL === "no-verify") return { rejectUnauthorized: false };
+  if (env.DATABASE_SSL === "require") return { rejectUnauthorized: true };
+  return { ca: SUPABASE_ROOT_CA_2021, rejectUnauthorized: true };
+}
 
 export const pool = new TenantPool({
   host: dbConn.host ?? undefined,
@@ -72,10 +86,20 @@ export const pool = new TenantPool({
   user: dbConn.user ?? undefined,
   password: dbConn.password ?? undefined,
   database: dbConn.database ?? undefined,
-  ssl,
-  max: 10,
+  ssl: sslConfig(),
+  // Supabase's Nano plan allows ~15 direct connections per user+db at the
+  // shared pooler. This app also runs as Vercel lambda instances, each with
+  // its own pool, so the per-instance cap must stay well under the plan limit
+  // or mass testing exhausts the pooler and every request 500s. 3 x ~10
+  // concurrent lambdas fits inside the ceiling; raise BOTH numbers together
+  // (Supabase pool size and this value) if the plan is upgraded.
+  max: env.DB_POOL_MAX,
   idleTimeoutMillis: 30_000,
   connectionTimeoutMillis: 5_000,
+  // Bound how long a request waits for a connection before failing. Without
+  // this a pool exhaustion event holds requests open indefinitely.
+  statement_timeout: env.DB_STATEMENT_TIMEOUT_MS,
+  query_timeout: env.DB_STATEMENT_TIMEOUT_MS,
 });
 
 export const db: NodePgDatabase<typeof schema> = drizzle(pool, { schema });

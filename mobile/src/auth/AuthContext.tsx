@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { api, configureAuth, setSession } from "../api/client";
+import { api, ApiError, configureAuth, setSession } from "../api/client";
 import { clearTokens, loadTokens, saveTokens } from "../api/tokenStorage";
 import { DEV_AUTO_LOGIN } from "./devBypass";
 import type {
@@ -82,8 +82,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       try {
         const { user } = await api<{ user: User }>("/auth/me");
         setState({ status: "signedIn", user });
-      } catch {
-        await signOut();
+      } catch (err) {
+        // Only a 401 proves the stored session is invalid (refresh failed on
+        // the server). Network failures — airplane mode, cold start offline,
+        // server blip — must keep the session: signing out here would erase a
+        // perfectly good login for anyone who opened the app before going
+        // online, which is exactly the first-run experience for a new tester.
+        if (err instanceof ApiError && err.status === 401) {
+          await signOut();
+        } else {
+          // Offline with a stored session: enter the app and let the offline
+          // queue / retry paths surface connectivity problems per screen.
+          setState({ status: "signedIn", user: null });
+        }
       }
     })();
   }, [signIn, signOut]);

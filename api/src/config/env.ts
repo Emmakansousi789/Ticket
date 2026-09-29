@@ -22,10 +22,17 @@ const schema = z.object({
   // A future web client should set this to its real origin(s).
   CORS_ORIGINS: z.string().default("*"),
   DATABASE_URL: z.string().min(1),
-  // TLS mode for the database connection. "off" for local docker Postgres;
-  // "require" (verify the cert) for the Supabase session pooler; "no-verify"
-  // for the Supabase direct IPv6 connection (its cert isn't publicly trusted).
-  DATABASE_SSL: z.enum(["off", "require", "no-verify"]).default("off"),
+  // TLS mode for the database connection.
+  //   "ca"       — encrypt + verify against the pinned Supabase CA
+  //                (certs/prod-ca-2021.crt); the correct mode for the Supabase
+  //                session pooler, whose chain is self-signed by that CA and
+  //                therefore fails system-trust verification.
+  //   "require"  — encrypt + verify against the system trust store (only
+  //                useful for hosts with publicly trusted certs).
+  //   "no-verify"— encrypt but skip verification (unauthenticated MITM window;
+  //                kept only as an escape hatch).
+  //   "off"      — plaintext; local docker Postgres only.
+  DATABASE_SSL: z.enum(["off", "require", "ca", "no-verify"]).default("off"),
 
   // Supabase project config. The URL and publishable key are client-safe
   // (shipped in the mobile app), while the service_role key is server-only.
@@ -90,6 +97,12 @@ const schema = z.object({
 
   // Global per-IP request ceiling applied to every route (DoS guardrail).
   GLOBAL_RATE_LIMIT_PER_MIN: z.coerce.number().int().positive().default(240),
+  // Per-lambda Postgres pool size. Must stay well below the Supabase plan's
+  // per-user+db connection ceiling because every Vercel instance runs its own
+  // pool (see db/client.ts).
+  DB_POOL_MAX: z.coerce.number().int().positive().default(3),
+  // Fail a hung query instead of holding a lambda (and a pooler slot) open.
+  DB_STATEMENT_TIMEOUT_MS: z.coerce.number().int().positive().default(15_000),
   _MOCK_GEMINI: boolFromStr,
 });
 
