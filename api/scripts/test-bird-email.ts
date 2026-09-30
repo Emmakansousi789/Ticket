@@ -23,7 +23,9 @@ const to = process.argv[2];
 const from = process.argv[3] ?? "onboarding@messagebird.dev";
 
 if (!to || !to.includes("@")) {
-  console.error("Usage: npx tsx scripts/test-bird-email.ts <recipient@example.com> [from@sender.tld]");
+  console.error(
+    "Usage: npx tsx scripts/test-bird-email.ts <recipient@example.com> [from@sender.tld]",
+  );
   process.exit(1);
 }
 
@@ -46,7 +48,9 @@ try {
     text: "Ticket can send email through Bird. If you can read this, delivery works.",
   });
   console.log(`Sent. id=${msg.id} status=${msg.status}`);
-  console.log("Check the inbox (and spam). If nothing arrives, check the Bird dashboard activity log.");
+  console.log(
+    "Check the inbox (and spam). If nothing arrives, check the Bird dashboard activity log.",
+  );
 } catch (err) {
   const message = err instanceof Error ? err.message : String(err);
   console.error(`Send FAILED: ${message}`);

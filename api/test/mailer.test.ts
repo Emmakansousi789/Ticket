@@ -84,3 +84,74 @@ test("an upstream rejection surfaces Resend's own reason", async () => {
     globalThis.fetch = realFetch;
   }
 });
+
+// ── Bird provider ──
+const { BirdClient: _BirdClient } = await import("@messagebird/sdk");
+env.BIRD_API_KEY = "bk_us1_test_key";
+
+function mockBirdSdk(response: { ok: boolean; status: number; body?: unknown }): FetchCall[] {
+  // The SDK posts a Request object with a stream body to Bird's messages
+  // endpoint; unwrap it so assertions read the real wire format.
+  const calls: FetchCall[] = [];
+  globalThis.fetch = (async (url: string | Request, init?: RequestInit) => {
+    const req = typeof url === "string" ? new Request(url, init) : url;
+    const body = req.body ? await new Response(req.body).text() : "";
+    calls.push({ url: req.url, init: { method: req.method, body } });
+    return new Response(JSON.stringify(response.body ?? {}), {
+      status: response.status,
+      headers: { "content-type": "application/json" },
+    });
+  }) as typeof fetch;
+  return calls;
+}
+
+test("bird provider posts the message through the SDK to Bird's email endpoint", async () => {
+  env.EMAIL_PROVIDER = "bird";
+  const calls = mockBirdSdk({ ok: true, status: 200, body: { id: "em_test", status: "accepted" } });
+  try {
+    await sendVerificationCode("tester@example.com", "123456");
+  } finally {
+    globalThis.fetch = realFetch;
+    env.EMAIL_PROVIDER = "resend";
+  }
+
+  assert.equal(calls.length, 1);
+  const [call] = calls;
+  assert.equal(call.url, "https://us1.platform.bird.com/v1/email/messages");
+  assert.equal(call.init.method, "POST");
+
+  // The SDK posts the payload verbatim; it must carry the recipient, the
+  // code, and the bare address parsed out of the RFC 5322 EMAIL_FROM form.
+  const wire = String(call.init.body);
+  assert.match(wire, /tester@example\.com/);
+  assert.match(wire, /123456/);
+  assert.match(wire, /no-reply@ticket\.app/);
+});
+
+test("bird provider fails loudly when the API key is missing", async () => {
+  env.EMAIL_PROVIDER = "bird";
+  env.BIRD_API_KEY = undefined;
+  try {
+    await assert.rejects(
+      () => sendVerificationCode("tester@example.com", "123456"),
+      /BIRD_API_KEY/,
+    );
+  } finally {
+    env.BIRD_API_KEY = "bk_us1_test_key";
+    env.EMAIL_PROVIDER = "resend";
+  }
+});
+
+test("bird provider surfaces Bird's own rejection reason", async () => {
+  env.EMAIL_PROVIDER = "bird";
+  mockBirdSdk({ ok: false, status: 400, body: { message: "Sender domain not verified" } });
+  try {
+    await assert.rejects(
+      () => sendVerificationCode("tester@example.com", "123456"),
+      /Sender domain not verified/,
+    );
+  } finally {
+    globalThis.fetch = realFetch;
+    env.EMAIL_PROVIDER = "resend";
+  }
+});

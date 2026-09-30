@@ -51,9 +51,11 @@ const schema = z.object({
 
   // Signup email verification (6-digit code).
   // EMAIL_PROVIDER: "console" logs the code server-side (dev/test only);
-  // "resend" sends it via the Resend HTTP API using RESEND_API_KEY.
-  EMAIL_PROVIDER: z.enum(["console", "resend"]).default("console"),
+  // "resend" sends it via the Resend HTTP API using RESEND_API_KEY;
+  // "bird" sends it via the Bird (MessageBird) SDK using BIRD_API_KEY.
+  EMAIL_PROVIDER: z.enum(["console", "resend", "bird"]).default("console"),
   RESEND_API_KEY: z.string().optional(),
+  BIRD_API_KEY: z.string().optional(),
   EMAIL_FROM: z.string().default("Ticket <no-reply@ticket.app>"),
   OTP_TTL_MINUTES: z.coerce.number().int().positive().default(10),
   OTP_MAX_ATTEMPTS: z.coerce.number().int().positive().default(5),
