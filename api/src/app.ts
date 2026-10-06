@@ -12,6 +12,7 @@ import { aiRoutes } from "./modules/ai/routes.js";
 import { authRoutes } from "./modules/auth/routes.js";
 import { coachRoutes } from "./modules/coach/routes.js";
 import { goalRoutes } from "./modules/goals/routes.js";
+import { legalRoutes } from "./modules/legal/routes.js";
 import { macroRoutes } from "./modules/macros/routes.js";
 import { moderationRoutes } from "./modules/moderation/routes.js";
 import { onboardingRoutes } from "./modules/onboarding/routes.js";
@@ -102,6 +103,7 @@ export async function buildApp(): Promise<FastifyInstance> {
   await app.register(coachRoutes);
   await app.register(goalRoutes);
   await app.register(onboardingRoutes);
+  await app.register(legalRoutes);
 
   return app;
 }
